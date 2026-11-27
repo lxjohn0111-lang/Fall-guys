@@ -2,9 +2,8 @@
 // All coordinates are in head-bone space (head bone sits at y=0.78 of the bind pose).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { bodyRadiusAt, BODY_TOP, tube, surfacePoint } from './model.js';
+import { bodyRadiusAt, BODY_TOP, tube, surfacePoint, HEAD_Y, mapY } from './model.js';
 
-const HEAD_Y = 0.78;
 const TOP = BODY_TOP - HEAD_Y; // ~0.26
 const rAt = (ly) => bodyRadiusAt(ly + HEAD_Y);
 
@@ -225,7 +224,7 @@ const DEFS = {
     for (const s of [1, -1]) ab.cone(0.08, 0.13, '#ff9cbc', [0.19 * s, TOP - 0.02, 0.06], [0.5, 0, -0.5 * s], 'plastic', 12);
   },
   pigSnout(ab) {
-    const f = faceAt(0, 0.665, 0.02);
+    const f = faceAt(0, mapY(0.665), 0.02);
     ab.cyl(0.07, 0.075, 0.06, '#ff9cbc', f.p, [Math.PI / 2 - 0.25, 0, 0], 'plastic', 24);
     for (const s of [1, -1]) ab.sphere(0.016, '#b84a6a', [f.p[0] + 0.026 * s, f.p[1] + 0.008, f.p[2] + 0.033], [1, 1.4, 0.5], 'plastic', 10);
   },
@@ -260,8 +259,8 @@ const DEFS = {
     ab.sphere(0.035, '#ff1f70', c, [1, 1, 0.8], 'plastic', 12);
   },
   headphones(ab) {
-    const y = -0.02;
-    const R = bodyRadiusAt(0.78 + y) + 0.03;
+    const y = mapY(0.76) - HEAD_Y;
+    const R = bodyRadiusAt(HEAD_Y + y) + 0.03;
     ab.torus(R + 0.02, 0.028, '#2b2d5c', [0, y, 0], [0, 0, 0], 'plastic', Math.PI, [1, 1.08, 1]);
     for (const s of [1, -1]) {
       ab.cyl(0.11, 0.11, 0.08, '#3fd0ff', [R * s, y, 0], [0, 0, Math.PI / 2], 'plastic', 28);
@@ -270,7 +269,7 @@ const DEFS = {
     }
   },
   ninjaBand(ab) {
-    const wy = 0.935;
+    const wy = mapY(0.935);
     const R = bodyRadiusAt(wy) + 0.012;
     ab.torus(R, 0.028, '#e6193c', [0, wy - HEAD_Y, 0], [Math.PI / 2, 0, 0], 'plastic', Math.PI * 2, [1, 1, 1.9]);
     ab.box(0.1, 0.06, 0.015, '#c0c8d8', [0, wy - HEAD_Y, R + 0.02], [0, 0, 0], 'metal');
@@ -292,8 +291,8 @@ const DEFS = {
   },
   spaceHelmet(ab) {
     const g = new THREE.SphereGeometry(0.72, 40, 28);
-    ab.add(g, '#ffffff', [0, -0.2, 0.02], [0, 0, 0], [1, 0.92, 1], 'glass');
-    ab.torus(0.52, 0.05, '#e0e6f0', [0, -0.47, 0.0], [Math.PI / 2, 0, 0], 'plastic');
+    ab.add(g, '#ffffff', [0, mapY(0.58) - HEAD_Y, 0.02], [0, 0, 0], [1, 1.25, 1], 'glass');
+    ab.torus(0.52, 0.05, '#e0e6f0', [0, mapY(0.3) - HEAD_Y, 0.0], [Math.PI / 2, 0, 0], 'plastic');
   },
   antennaBall(ab) {
     ab.cyl(0.012, 0.012, 0.22, '#9aa3b8', [0.12, TOP + 0.06, -0.02], [0, 0, -0.3], 'metal', 8);
@@ -311,8 +310,9 @@ const DEFS = {
     ab.cyl(0.014, 0.014, 0.2, '#c0c8d8', [0, TOP + 0.1, 0], [0, 0, 0], 'metal', 8);
     ab.sphere(0.045, '#ff3355', [0, TOP + 0.22, 0], 1, 'plastic', 14);
     for (const s of [1, -1]) {
-      ab.cyl(0.06, 0.06, 0.06, '#7a8398', [0.4 * s, -0.05, 0], [0, 0, Math.PI / 2], 'metal', 16);
-      ab.cyl(0.025, 0.025, 0.08, '#ffd23f', [0.43 * s, -0.05, 0], [0, 0, Math.PI / 2], 'plastic', 10);
+      const by = mapY(0.74) - HEAD_Y, br = bodyRadiusAt(mapY(0.74));
+      ab.cyl(0.06, 0.06, 0.06, '#7a8398', [(br + 0.01) * s, by, 0], [0, 0, Math.PI / 2], 'metal', 16);
+      ab.cyl(0.025, 0.025, 0.08, '#ffd23f', [(br + 0.04) * s, by, 0], [0, 0, Math.PI / 2], 'plastic', 10);
     }
   },
   sharkFin(ab) {
@@ -322,7 +322,7 @@ const DEFS = {
   dinoSpikes(ab, opt = {}) {
     const c = opt.color || '#ffd23f';
     for (let i = 0; i < 6; i++) {
-      const wy = 1.0 - i * 0.1;
+      const wy = mapY(1.0 - i * 0.1);
       const r = bodyRadiusAt(wy);
       const ang = -0.1 - i * 0.12;
       ab.cone(0.06 - i * 0.004, 0.12, c, [0, wy - HEAD_Y + 0.02, -r + 0.01], [ang - 0.9 - i * 0.05, 0, 0], 'plastic', 4);
@@ -366,7 +366,7 @@ const DEFS = {
     const cols = ['#ff3d8b', '#ffd23f', '#3fd0ff', '#5ef2a0', '#9b6bff'];
     for (let i = 0; i < 5; i++) {
       const a = 0.9 - i * 0.45;
-      const wy = 0.78 + Math.cos(a) * 0.26;
+      const wy = HEAD_Y + Math.cos(a) * 0.26;
       ab.sphereR(0.06, cols[i], [0, Math.cos(a) * TOP + 0.08, Math.sin(a) * 0.22], [a, 0, 0], [0.4, 1.9, 0.8], 'plastic', 12);
       void wy;
     }
@@ -389,33 +389,33 @@ const DEFS = {
   },
   sunglasses(ab) {
     for (const s of [1, -1]) {
-      const f = faceAt(0.158 * s, 0.75, 0.05);
+      const f = faceAt(0.158 * s, mapY(0.75), 0.05);
       ab.sphereR(0.12, '#141428', f.p, [0, 0.35 * s, 0], [1.08, 0.82, 0.22], 'metal', 20);
     }
-    const c = faceAt(0, 0.78, 0.06);
+    const c = faceAt(0, mapY(0.78), 0.06);
     ab.box(0.09, 0.022, 0.02, '#141428', c.p, [0, 0, 0], 'metal');
     for (const s of [1, -1]) {
-      const f = faceAt(0.3 * s, 0.77, 0.02);
+      const f = faceAt(0.3 * s, mapY(0.77), 0.02);
       ab.box(0.025, 0.022, 0.24, '#141428', [f.p[0], f.p[1], f.p[2] - 0.08], [0, 0.6 * s, 0], 'metal');
     }
   },
   mustache(ab) {
     for (const s of [1, -1]) {
-      const f = faceAt(0.06 * s, 0.655, 0.012);
+      const f = faceAt(0.06 * s, mapY(0.655), 0.012);
       ab.sphereR(0.05, '#4a2a18', f.p, [0, 0.2 * s, 0.35 * s], [1.6, 0.6, 0.5], 'plastic', 14);
       ab.sphere(0.022, '#4a2a18', [f.p[0] + 0.07 * s, f.p[1] + 0.025, f.p[2] - 0.02], 1, 'plastic', 10);
     }
   },
   carrotNose(ab) {
-    const f = faceAt(0, 0.665, 0.0);
+    const f = faceAt(0, mapY(0.665), 0.0);
     ab.cone(0.035, 0.18, (x, y, z) => (Math.floor(z * 60) % 2 ? '#ff8a2e' : '#f07a1e'), [f.p[0], f.p[1], f.p[2] + 0.08], [Math.PI / 2, 0, 0], 'plastic', 14);
   },
   clownNose(ab) {
-    const f = faceAt(0, 0.665, 0.03);
+    const f = faceAt(0, mapY(0.665), 0.03);
     ab.sphere(0.06, '#ff2244', f.p, 1, 'plastic', 18);
   },
   duckBill(ab) {
-    const f = faceAt(0, 0.62, 0.03);
+    const f = faceAt(0, mapY(0.62), 0.03);
     ab.sphereR(0.1, '#ff9a2e', f.p, [0.15, 0, 0], [1.2, 0.35, 0.9], 'plastic', 18);
   },
   duckHat(ab) {
@@ -434,7 +434,7 @@ const DEFS = {
     ab.sphere(0.035, '#e6193c', [0.016, y + 0.1, 0], [1, 0.6, 1], 'plastic', 12);
   },
   bowtie(ab) {
-    const f = faceAt(0, 0.46, 0.02);
+    const f = faceAt(0, mapY(0.46), 0.02);
     for (const s of [1, -1]) ab.cone(0.05, 0.1, '#e6193c', [f.p[0] + 0.05 * s, f.p[1], f.p[2]], [0, 0, Math.PI / 2 * s], 'plastic', 12);
     ab.sphere(0.028, '#c00f2a', f.p, 1, 'plastic', 10);
   },

@@ -1,7 +1,7 @@
 // Gear Gauntlet - clockwork toy factory race
 import * as THREE from 'three';
 import { V, platform, ramp, wall, spinner, piston, logRoller, tiltPlate, startGate, finishArch, bunting, lampPost, sign } from './kit.js';
-import { preparePath } from '../game/bot.js';
+import * as S from './sections.js';
 
 function gridSpawns(n, z0, y = 0.5) {
   const out = [];
@@ -59,7 +59,7 @@ export default {
     startGate(L, { x: 0, y: 0, z: 13.4, w: 20 });
     L.spawns = gridSpawns(40, 0.2);
     lampPost(L, -10, 0, -1, 'bulb'); lampPost(L, 10, 0, -1, 'bulb');
-    bunting(L, V(-11, 5.5, -1.5), V(11, 5.5, -1.5), 18, 0.8);
+    bunting(L, V(-11, 7.6, -1.8), V(11, 7.6, -1.8), 18, 0.6);
     // Gear stairs
     gearDisc(L, { x: 0, y: 0, z: 19.5, r: 4.6, speed: 0.55 });
     gearDisc(L, { x: -5.2, y: 0.8, z: 26.8, r: 4, speed: -0.75, mat: 'cyan', top: 'tileBlue' });
@@ -74,7 +74,7 @@ export default {
     wall(L, { x: -7.4, y: Y, z: 59, d: 26, h: 1.0, mat: 'foamOrange' });
     wall(L, { x: 7.4, y: Y, z: 59, d: 26, h: 1.0, mat: 'foamOrange' });
     const pz = [50, 54.5, 59, 63.5, 68];
-    pz.forEach((z, i) => piston(L, { x: (i % 2 ? 1 : -1) * 6.6, y: Y, z, dirX: i % 2 ? -1 : 1, reach: 5.2, period: 2.4, phase: i * 0.55, w: 2.4 }));
+    pz.forEach((z, i) => piston(L, { x: (i % 2 ? 1 : -1) * 6.6, y: Y, z, dirX: i % 2 ? -1 : 1, reach: 5.2, period: 2.15, phase: i * 0.55, w: 2.4 }));
     sign(L, 'PISTON ALLEY', 0, Y + 4.6, 45.8, 0, 5);
     // Log rollers over goo
     const logs = [74.9, 80.0, 85.1, 90.2, 95.3];
@@ -86,36 +86,36 @@ export default {
     tiltPlate(L, { x: 4, y: Y, z: 120.5, w: 6.4, d: 7 }, ents);
     tiltPlate(L, { x: -4, y: Y, z: 127.5, w: 6.4, d: 7 }, ents);
     tiltPlate(L, { x: 4, y: Y, z: 134.5, w: 6.4, d: 7 }, ents);
-    // Final stretch with sweeper
-    platform(L, { x: 0, y: Y, z: 151, w: 22, d: 24, top: 'tilePink', side: 'stripeBW', underMat: 'orange' });
-    spinner(L, { x: 0, y: Y, z: 145.5, radius: 7, speed: 1.3, arms: 2, mat: 'foamOrange', capMat: 'cyan' });
-    finishArch(L, { x: 0, y: Y, z: 154, w: 18 });
-    lampPost(L, -10, Y, 161, 'bulb'); lampPost(L, 10, Y, 161, 'bulb');
     // background gears
     bgGear(L, -24, 8, 40, 9, 0.3, 'yellow');
     bgGear(L, 26, 12, 70, 12, -0.25, 'cyan');
     bgGear(L, -28, 14, 110, 11, 0.35, 'pink');
     bgGear(L, 24, 6, 140, 8, -0.4, 'orange');
 
-    L.checkpoints = [
+    // Extended run: sweeper deck -> rolling pins -> sliding walls -> finish
+    const c = S.course(L, { side: 'stripeBW', under: 'orange', diff: 1.1, ents: ctx ? ctx.entities : undefined });
+    c.cps = [
       { z: 21, pos: V(0, 0.6, 19.5), w: 2 },
       { z: 46, pos: V(0, Y + 0.6, 48), w: 5 },
       { z: 72, pos: V(0, Y + 0.6, 71), w: 4 },
       { z: 98, pos: V(0, Y + 0.6, 101), w: 6 },
       { z: 139, pos: V(0, Y + 0.6, 141), w: 7 },
     ];
-    L.path = preparePath([
+    c.nodes = [
       { p: V(0, 0, 10), w: 7 }, { p: V(0, 0, 15), w: 7 }, { p: V(0, 0, 19.5), w: 2.5 },
       { p: V(0, 0.8, 26.8), lanes: [-5.2, 5.2], group: 'g1', w: 1 }, { p: V(0, 1.6, 34), w: 2.5 },
       { p: V(0, 2.4, 41.2), lanes: [-4.8, 4.8], group: 'g2', w: 1 }, { p: V(0, Y, 48), w: 4 },
       { p: V(0, Y, 59), w: 2.5 }, { p: V(0, Y, 71), w: 3 },
       { p: V(0, Y, 74.9), w: 4, jump: false }, { p: V(0, Y, 80), w: 4 }, { p: V(0, Y, 85.1), w: 4 }, { p: V(0, Y, 90.2), w: 4 }, { p: V(0, Y, 95.3), w: 4 },
-      { p: V(0, Y, 101), w: 6 }, { p: V(-4, Y, 113.5), w: 1.6 }, { p: V(4, Y, 120.5), w: 1.6 }, { p: V(-4, Y, 127.5), w: 1.6 }, { p: V(4, Y, 134.5), w: 1.6 },
-      { p: V(0, Y, 142), w: 8 }, { p: V(0, Y, 156), w: 6 },
-    ]);
-    L.introPath = [V(30, 26, 175), V(24, 18, 130), V(-20, 15, 85), V(-18, 11, 40), V(-8, 8, 6), V(0, 5.5, -9)];
-    L.introLook = [V(0, 6, 150), V(0, 4, 110), V(0, 3, 70), V(0, 2, 30), V(0, 1, 15), V(0, 1.5, 8)];
-    L.center = V(0, 0, 80);
+      { p: V(0, Y, 101), w: 6 }, { p: V(-4, Y, 113.5), w: 1.6 }, { p: V(4, Y, 120.5), w: 1.6 }, { p: V(-4, Y, 127.5), w: 1.6 }, { p: V(4, Y, 134.5), w: 1.6 }
+    ];
+    c.z = 139; c.y = Y;
+    S.spinners(c);
+    S.rollingPins(c, 24);
+    S.landing(c, 8);
+    S.blockSlide(c, 28);
+    S.finish(c);
+    S.finalize(c);
     L.killY = -6;
     L.finalize();
   },

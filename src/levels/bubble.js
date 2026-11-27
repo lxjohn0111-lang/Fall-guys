@@ -1,7 +1,7 @@
 // Bubble Bounce - pastel sky-garden race
 import * as THREE from 'three';
 import { V, platform, ramp, wall, bouncePad, fan, crumbleTile, ballSpawner, startGate, finishArch, bunting, lampPost, lollipop, sign } from './kit.js';
-import { preparePath } from '../game/bot.js';
+import * as S from './sections.js';
 
 function gridSpawns(n, z0, y = 0.5) {
   const out = [];
@@ -67,7 +67,6 @@ export default {
   name: 'Bubble Bounce',
   type: 'race',
   theme: 'pastel',
-  timeLimit: 165,
   music: 'race',
   desc: 'Bounce on mushrooms, brave the wind and hop the crumbling clouds!',
   tip: 'Clouds crumble after you step on them - keep moving!',
@@ -76,7 +75,7 @@ export default {
     startGate(L, { x: 0, y: 0, z: 13.4, w: 20 });
     L.spawns = gridSpawns(40, 0.2);
     lampPost(L, -10, 0, -1, 'bulbCyan'); lampPost(L, 10, 0, -1, 'bulbCyan');
-    bunting(L, V(-11, 5.5, -1.5), V(11, 5.5, -1.5), 18, 0.8);
+    bunting(L, V(-11, 7.6, -1.8), V(11, 7.6, -1.8), 18, 0.6);
     // Mushroom hop (rising stepping stones)
     mushroom(L, { x: 0, y: 0.5, z: 18, r: 2.8, cap: 'red' });
     mushroom(L, { x: -3.3, y: 1.3, z: 23.6, r: 2.6, cap: 'purple', pad: { dx: -1.2, dz: 0.4, power: 14, push: V(1.5, 0, 5) } });
@@ -108,27 +107,28 @@ export default {
     // Final slope with bouncing balls
     ramp(L, { x: 0, y0: Y, y1: 8, z0: 113.5, z1: 130, w: 14, top: 'tileWhite', side: 'stripeCW' });
     ballSpawner(L, { from: V(0, 11, 131), dir: V(0, 0, -1), count: 6, interval: 1.7, radius: 1.2, speed: 3.5, spread: 9, mats: ['dotsCyan', 'dotsPink', 'dotsYellow'] });
-    platform(L, { x: 0, y: 8, z: 142, w: 22, d: 24, top: 'tilePink', side: 'stripeCW', underMat: 'cyan' });
-    finishArch(L, { x: 0, y: 8, z: 140, w: 18 });
-    lampPost(L, -10, 8, 150, 'bulbCyan'); lampPost(L, 10, 8, 150, 'bulbCyan');
-    lollipop(L, -9, 8, 133, 1.1, 'radialCyan'); lollipop(L, 9, 8, 133, 1.1, 'radialPink');
-    bunting(L, V(-10, 12.4, 150), V(10, 12.4, 150), 16, 1.2);
 
-    L.checkpoints = [
+    // Extended run: geyser garden -> spinning bridges -> finish
+    const c = S.course(L, { side: 'stripeCW', under: 'cyan', diff: 1.08 });
+    c.cps = [
       { z: 38.5, pos: V(0, Y + 0.6, 40), w: 4 },
       { z: 82.5, pos: V(0, Y + 0.6, 85), w: 5 },
       { z: 113, pos: V(0, Y + 0.6, 112), w: 4 },
     ];
-    L.path = preparePath([
+    c.nodes = [
       { p: V(0, 0, 9), w: 6 }, { p: V(0, 0, 13.2), w: 2 },
       { p: V(0, 0.5, 18), w: 1.2 }, { p: V(-3.3, 1.3, 23.6), w: 1 }, { p: V(3.3, 2.1, 28.8), w: 1 }, { p: V(0, 2.9, 34), w: 1.2 }, { p: V(0, Y, 40), w: 3 },
       { p: V(2.5, Y, 47), w: 1.5 }, { p: V(2.5, Y, 55), w: 1.5 },
       { p: V(0, Y, 62.6), w: 5 }, { p: V(0, Y, 69.8), w: 5 }, { p: V(0, Y, 77), w: 5 }, { p: V(0, Y, 86), w: 5 },
-      { p: V(0, Y, 96.5), w: 3.5 }, { p: V(0, Y, 107.5), w: 3.5 }, { p: V(0, Y + 2, 121), w: 5 }, { p: V(0, 8, 134), w: 6 }, { p: V(0, 8, 145), w: 6 },
-    ]);
-    L.introPath = [V(28, 26, 165), V(22, 18, 120), V(-20, 15, 80), V(-18, 11, 40), V(-8, 8, 6), V(0, 5.5, -9)];
-    L.introLook = [V(0, 8, 140), V(0, 5, 100), V(0, 4, 65), V(0, 2, 28), V(0, 1, 15), V(0, 1.5, 8)];
-    L.center = V(0, 0, 75);
+      { p: V(0, Y, 96.5), w: 3.5 }, { p: V(0, Y, 107.5), w: 3.5 }, { p: V(0, Y + 2, 121), w: 5 },
+    ];
+    c.z = 130; c.y = 8;
+    S.landing(c, 8);
+    S.geysers(c);
+    S.turnstiles(c);
+    S.landing(c, 8);
+    S.finish(c);
+    S.finalize(c);
     L.killY = -6;
     L.finalize();
   },

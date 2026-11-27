@@ -160,9 +160,9 @@ export class Environment {
     const mats = ['radialPink', 'radialCyan', 'radialYellow', 'radialPurple'];
     for (let i = 0; i < 16; i++) {
       const ang = (i / 16) * Math.PI * 2 + R() * 0.2;
-      const dist = 120 + R() * 140;
+      const dist = 190 + R() * 150;
       const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist;
-      const y = -6 + R() * 26;
+      const y = -6 + R() * 30;
       const s = 6 + R() * 10;
       b.add(rockGeo, 'rock', [x, y - s * 0.75, z], [0, R() * 6, 0], [s, s * 1.5, s], { uvScale: 0.08 });
       b.cyl(s * 1.02, s * 0.96, s * 0.25, 'grass', [x, y, z], null, 18, { uvScale: 0.12 });
@@ -211,8 +211,8 @@ export class Environment {
     const cols = ['#ff5fa2', '#ffd23f', '#3fd0ff', '#8be04e', '#9b6bff', '#ff8a3d', '#ff4d5e', '#5ef2c2'];
     const R = rng(55);
     for (let i = 0; i < N; i++) {
-      const ang = R() * Math.PI * 2, dist = 50 + R() * 140;
-      this.balloonData.push({ x: Math.cos(ang) * dist, y: 5 + R() * 50, z: Math.sin(ang) * dist, s: 1.4 + R() * 1.6, ph: R() * 10, sp: 0.5 + R() * 0.8 });
+      const side = R() < 0.5 ? -1 : 1;
+      this.balloonData.push({ x: side * (34 + R() * 110), y: 4 + R() * 50, z: (R() - 0.5) * 360, s: 1.4 + R() * 1.6, ph: R() * 10, sp: 0.5 + R() * 0.8 });
       this.balloons.setColorAt(i, new THREE.Color(cols[i % cols.length]));
     }
     this.root.add(this.balloons);

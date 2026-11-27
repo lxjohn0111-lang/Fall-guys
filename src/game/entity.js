@@ -12,8 +12,8 @@ export const PHYS = {
   diveSpeed: 11.2,
   diveUp: 5.4,
   radius: 0.48,
-  topOffset: 0.5,
-  topRadius: 0.38,
+  topOffset: 0.64,
+  topRadius: 0.4,
 };
 
 const UP = new THREE.Vector3(0, 1, 0);

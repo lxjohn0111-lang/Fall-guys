@@ -53,7 +53,7 @@ export class Lobby {
     // the hero
     this.hero = new Wobbler(G.save.data.skin);
     this.hero.root.position.set(0, 0.3 + 0.48, 0);
-    this.hero.root.scale.setScalar(1.35);
+    this.hero.root.scale.setScalar(1.2);
     this.root.add(this.hero.root);
     // friends
     peds.forEach(([x, y, z]) => {

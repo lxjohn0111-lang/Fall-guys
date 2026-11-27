@@ -100,6 +100,7 @@ export class Show {
     const r2Pool = races.filter((x) => x !== r1).concat(['starscramble']);
     const r2 = pick(r2Pool);
     const r3 = mids.find((x) => x !== r2) || mids[0];
+    // finals rotate so players see all of them
     this.plan = [r1, r2, r3, finals[0]];
     this.firstShow = false;
     G.save.track('shows', 1);
@@ -135,7 +136,8 @@ export class Show {
     this.qualifiedCount = 0;
     this.eliminatedThisRound = 0;
     this.roundT = 0;
-    this.timeLimit = def.timeLimit || (def.type === 'race' ? 150 : 90);
+    const plen = L.pathLength || 0;
+    this.timeLimit = def.timeLimit || (def.type === 'race' ? Math.max(150, Math.round(plen / 1.45 + 35)) : def.type === 'crown' ? Math.max(240, Math.round(plen / 1.3 + 60)) : 90);
     this.spectate = null;
     this.playerOut = false;
     this.skipShown = false;

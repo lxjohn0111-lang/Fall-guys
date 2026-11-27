@@ -25,7 +25,7 @@ export class Thumbs {
     const sun = new THREE.DirectionalLight('#fff4e0', 2.6); sun.position.set(2, 4, 5);
     this.scene.add(sun, new THREE.HemisphereLight('#cdeeff', '#ffc2e0', 1.0));
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-    this.cam.position.set(0.9, 1.15, 3.4); this.cam.lookAt(0, 0.58, 0);
+    this.cam.position.set(1.05, 1.5, 4.3); this.cam.lookAt(0, 0.8, 0);
     this.wob = new Wobbler('strawberry');
     this.wob.root.position.y = 0.48;
     this.wob.root.rotation.y = 0;

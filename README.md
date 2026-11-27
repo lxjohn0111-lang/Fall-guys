@@ -14,17 +14,23 @@ way through elimination rounds until one of them takes the crown.
   only appear after you leave a show.
 - **Full shows:** 4 rounds per show (race → race/points → survival/points → final). 40 players
   (32 on mobile), shrinking every round until a single winner takes the crown.
-- **7 hand-built rounds:**
+- **11 rounds** (finals are the longest courses in the show):
   | Round | Type | Highlights |
   |---|---|---|
-  | Jelly Jog | Race | pop-up bumpers, spinner field, sliding platforms, hammer bridges, conveyor + rolling candy balls, bounce pads |
-  | Gear Gauntlet | Race | rotating gear stairs, piston alley, log rollers over slime, weight-tilting plates, giant clockwork |
-  | Bubble Bounce | Race | bouncy mushrooms, wind fans, crumbling clouds, windmill rotors, rolling balls |
-  | Whirligig | Survival | spinning turntable, accelerating sweeper arms (a third joins later), outer ring that breaks apart |
+  | Jelly Jog | Race (~250 m) | pop-up bumpers, spinner field, sliding platforms, hammer bridges, conveyor + rolling candy balls, bounce pads, spinning bridges |
+  | Gear Gauntlet | Race (~245 m) | rotating gear stairs, piston alley, log rollers, weight-tilting plates, rolling pins, sliding walls |
+  | Bubble Bounce | Race (~240 m) | mushroom steps, wind fans, crumbling clouds, windmill rotors, geysers, spinning bridges |
+  | Rolling Pin Run | Race (~230 m) | goo geysers, giant rolling pins, turnstile bridges, sliding walls, elevators, hammers, conveyor |
+  | Candy Cascade | Race (~275 m) | slippery downhill chutes with bumpers, spinners, clouds, pistons, bounce pads, windmills, tilt plates, logs |
+  | Whirligig | Survival | spinning turntable, accelerating sweeper arms, an outer ring that breaks apart |
+  | Ball Bash | Survival | six candy cannons fire (mega) balls across the arena |
   | Star Scramble | Points | collect stars (gold = 3) on a multi-level arena; falling drops your stars |
-  | Melt Down | Final | three layers of jelly cubes that melt after you touch them; last one standing wins |
-  | Crown Climb | Final | climb past balls, hammers, elevators, sweepers and a conveyor, then grab the floating crown |
-- **Wobblers:** procedurally modeled **skinned** jelly characters. Body, arms, mitten hands, legs, shoes
+  | Melt Down | Final | five layers of jelly cubes that melt after you touch them; last one standing wins |
+  | Crown Climb | Final (~340 m) | a marathon climb through hammers, pins, elevators, geysers, sliding walls and bridges to the crown |
+  | Royal Gauntlet | Final (~420 m) | the longest course: nearly every obstacle in the show, then grab the crown |
+- **Course composer** (`src/levels/sections.js`): chainable obstacle sections that each build their own geometry,
+  bot route and respawn checkpoints, so new long courses are quick to assemble.
+- **Wobblers:** tall jelly-bean shaped, procedurally modeled **skinned** characters. Body, arms, mitten hands, legs, shoes
   and sprout are one welded mesh driven by a 17-bone skeleton, so limbs always stay attached. Shader-drawn
   eyes with eyelids, blinking, happy, angry and dizzy expressions, plus an animated mouth. Jelly
   squash-and-stretch and wobble springs, and procedural run, jump, dive, slide, tumble, get-up, grab,

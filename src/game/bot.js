@@ -73,7 +73,9 @@ export class Bot {
     if (_dir.lengthSq() < 0.01) _dir.set(0, 0, 1);
     _dir.normalize();
     const lat = _n.set(_dir.z, 0, -_dir.x);
-    if (node.lanes) {
+    if (node.xFn) {
+      this.target.set(node.xFn() + this.offsetFor(i) * node.w, node.p.y, node.p.z);
+    } else if (node.lanes) {
       this.lanes = this.lanes || {};
       if (this.lanes[node.group] === undefined) this.lanes[node.group] = Math.floor(Math.random() * node.lanes.length);
       this.target.set(node.lanes[this.lanes[node.group]] + (this.offsetFor(i) * node.w), node.p.y, node.p.z);
@@ -105,6 +107,25 @@ export class Bot {
       _v.lerp(_o, 0.35).normalize();
     }
     let mx = _v.x, mz = _v.z;
+
+    // ---- steer around active danger zones (e.g. erupting geysers) ----
+    if (level.dangers && level.dangers.length) {
+      for (const d of level.dangers) {
+        const dx = d.x - e.pos.x, dz = d.z - e.pos.z;
+        const dd = Math.hypot(dx, dz);
+        if (dd > 5.5 || !d.on()) continue;
+        if (Math.random() > 0.35 + this.skill * 0.65) continue;
+        if (dd < d.r + 0.6) { mx = -dx / (dd || 1); mz = -dz / (dd || 1); break; }
+        const along = dx * mx + dz * mz;
+        if (along < -0.3) continue;
+        const perp = dx * mz - dz * mx;
+        if (Math.abs(perp) < d.r + 0.9) {
+          const sx = perp > 0 ? -mz : mz, sz = perp > 0 ? mx : -mx;
+          mx += sx * 1.4; mz += sz * 1.4;
+          const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l;
+        }
+      }
+    }
 
     // ---- terrain awareness ----
     if (e.grounded && e.state === 'normal') {

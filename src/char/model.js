@@ -2,17 +2,23 @@
 import * as THREE from 'three';
 import { smoothstep, lerp } from '../core/utils.js';
 
-// ---------- Body profile (gumdrop / jelly drop) ----------
-const CY = 0.56, HB = 0.32, HT = 0.48;
+// ---------- Body profile (tall jelly bean / egg) ----------
+// Body runs from y=0.24 (bottom, just above the feet) to y=1.52 (top of the dome).
+const CY = 0.74, HB = 0.5, HT = 0.78;
 function profileAt(s) {
   // s = sin(theta) in [-1, 1]
   const c = Math.sqrt(Math.max(0, 1 - s * s));
   const H = s < 0 ? HB : HT;
   const y = CY + H * s;
-  const R = lerp(0.5, 0.37, smoothstep(-0.3, 1.0, s));
-  const r = R * Math.pow(c, 0.75);
+  const R = lerp(0.47, 0.375, smoothstep(-0.2, 1.0, s));
+  const r = R * Math.pow(c, 0.7);
   return { r, y };
 }
+// Old (squat) body spanned 0.24..1.04; mapY converts those reference heights onto the tall body
+export const BODY_BOT = CY - HB;
+const REF_H = 0.8;
+export const Y_SCALE = (CY + HT - BODY_BOT) / REF_H;
+export function mapY(y) { return BODY_BOT + (y - 0.24) * Y_SCALE; }
 const PROFILE = [];
 {
   const N = 44;
@@ -38,12 +44,12 @@ const BI = Object.fromEntries(BONES.map((n, i) => [n, i]));
 
 const ARM = {};
 for (const s of [1, -1]) {
-  const P0 = new THREE.Vector3(0.25 * s, 0.645, 0.0);
-  const dir = new THREE.Vector3(0.9 * s, -0.42, 0.04).normalize();
-  const pivot = P0.clone().addScaledVector(dir, 0.14);
-  const elbow = pivot.clone().addScaledVector(dir, 0.16);
-  const wrist = pivot.clone().addScaledVector(dir, 0.30);
-  const hand = wrist.clone().addScaledVector(dir, 0.065);
+  const P0 = new THREE.Vector3(0.25 * s, mapY(0.64), 0.0);
+  const dir = new THREE.Vector3(0.9 * s, -0.45, 0.04).normalize();
+  const pivot = P0.clone().addScaledVector(dir, 0.15);
+  const elbow = pivot.clone().addScaledVector(dir, 0.18);
+  const wrist = pivot.clone().addScaledVector(dir, 0.34);
+  const hand = wrist.clone().addScaledVector(dir, 0.07);
   ARM[s] = { P0, dir, pivot, elbow, wrist, hand };
 }
 const LEG = {};
@@ -57,8 +63,9 @@ for (const s of [1, -1]) {
   };
 }
 
+export const HEAD_Y = mapY(0.78);
 const BIND = {
-  root: [0, 0, 0], pelvis: [0, 0.36, 0], body: [0, 0.36, 0], spine: [0, 0.56, 0], head: [0, 0.78, 0],
+  root: [0, 0, 0], pelvis: [0, 0.36, 0], body: [0, 0.36, 0], spine: [0, mapY(0.56), 0], head: [0, HEAD_Y, 0],
   armL: ARM[1].pivot.toArray(), foreL: ARM[1].elbow.toArray(), handL: ARM[1].wrist.toArray(),
   armR: ARM[-1].pivot.toArray(), foreR: ARM[-1].elbow.toArray(), handR: ARM[-1].wrist.toArray(),
   thighL: LEG[1].hip.toArray(), shinL: LEG[1].knee.toArray(), footL: LEG[1].ankle.toArray(),
@@ -126,8 +133,8 @@ class Acc {
 
 function bodyWeights(v) {
   const y = v.y;
-  const t1 = smoothstep(0.34, 0.58, y);
-  const t2 = smoothstep(0.6, 0.84, y);
+  const t1 = smoothstep(mapY(0.34), mapY(0.58), y);
+  const t2 = smoothstep(mapY(0.6), mapY(0.84), y);
   return [['body', 1 - t1], ['spine', t1 * (1 - t2)], ['head', t1 * t2]];
 }
 
@@ -270,7 +277,7 @@ export function getWobblerGeometry() {
 
   // Eyes (part 6): flattened ellipsoids hugging the face, planar UV for shader-drawn eyes
   for (const s of [1, -1]) {
-    const ex = 0.158 * s, ey = 0.748;
+    const ex = 0.158 * s, ey = mapY(0.748);
     const { p, n } = surfacePoint(ex, ey, new THREE.Vector3(), -0.034);
     const g = new THREE.SphereGeometry(1, 30, 22);
     const uv = g.attributes.uv, pos = g.attributes.position;
@@ -278,7 +285,7 @@ export function getWobblerGeometry() {
     // orientation: face along surface normal (softened tilt)
     const nn = n.clone(); nn.y *= 0.65; nn.normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nn);
-    g.applyMatrix4(new THREE.Matrix4().compose(p, q, new THREE.Vector3(0.106, 0.126, 0.07)));
+    g.applyMatrix4(new THREE.Matrix4().compose(p, q, new THREE.Vector3(0.112, 0.136, 0.072)));
     acc.addGeo(g, 6, bodyWeights);
   }
 
@@ -288,7 +295,7 @@ export function getWobblerGeometry() {
     const P = [], N = [], UV = [], I = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const u = i / nx * 2 - 1, v = j / ny * 2 - 1;
-      const { p, n } = surfacePoint(u * 0.105, 0.588 + v * 0.07, new THREE.Vector3(), 0.004);
+      const { p, n } = surfacePoint(u * 0.108, mapY(0.588) + v * 0.075, new THREE.Vector3(), 0.004);
       P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); UV.push(i / nx, j / ny);
     }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -452,18 +459,22 @@ varying vec3 vObj; varying float vPart; varying vec2 vFaceUv;
 `;
 
 const FRAG_COLOR = /* glsl */`
+#define BODY_BOT ${BODY_BOT.toFixed(4)}
+#define Y_SCALE ${Y_SCALE.toFixed(4)}
+#define CHEEK_Y ${mapY(0.635).toFixed(4)}
 #include <color_fragment>
 vec3 emAdd = vec3(0.0);
 float roughO = -1.0;
 float metalO = -1.0;
 vec3 baseCol = uColA;
 float isFace = 0.0;
+vec3 refP = vec3(vObj.x, 0.24 + (vObj.y - BODY_BOT) / Y_SCALE, vObj.z);
 if (vPart < 0.5 || (vPart > 3.5 && vPart < 5.5)) {
-  baseCol = skinPattern(vObj, emAdd);
+  baseCol = skinPattern(refP, emAdd);
   if (vPart < 0.5) {
     // blush cheeks
-    vec3 q = vObj - vec3(sign(vObj.x) * 0.255, 0.635, 0.0);
-    float bl = smoothstep(0.075, 0.0, length(q.xy * vec2(1.0, 1.35))) * step(0.15, vObj.z);
+    vec3 q = vObj - vec3(sign(vObj.x) * 0.25, CHEEK_Y, 0.0);
+    float bl = smoothstep(0.085, 0.0, length(q.xy * vec2(1.0, 1.15))) * step(0.15, vObj.z);
     baseCol = mix(baseCol, vec3(1.0, 0.45, 0.55), bl * uBlush);
   }
 } else if (vPart < 1.5) { baseCol = uHand; }
@@ -482,7 +493,7 @@ else if (vPart < 6.5) {
   float lidBot = -1.06 + uHappy * (1.35 - 0.7 * p.x * p.x);
   if (p.y > lidTop || p.y < lidBot) {
     vec3 dummy = vec3(0.0);
-    baseCol = skinPattern(vObj, dummy) * 0.94;
+    baseCol = skinPattern(refP, dummy) * 0.94;
     float edge = smoothstep(0.12, 0.0, abs(p.y - lidTop)) + smoothstep(0.12, 0.0, abs(p.y - lidBot));
     baseCol *= 1.0 - 0.45 * clamp(edge, 0.0, 1.0);
   } else {
@@ -594,7 +605,7 @@ export function createSkinMaterial() {
       .replace('#include <metalnessmap_fragment>', FRAG_METAL)
       .replace('#include <emissivemap_fragment>', FRAG_EMIS);
   };
-  mat.customProgramCacheKey = () => 'wobbler-skin-v1';
+  mat.customProgramCacheKey = () => 'wobbler-skin-v2';
   return mat;
 }
 

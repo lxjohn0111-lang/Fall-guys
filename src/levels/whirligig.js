@@ -92,7 +92,6 @@ export default {
     }
     // decorative rim posts
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; lampPost(L, Math.cos(a) * 22, -3, Math.sin(a) * 22, i % 2 ? 'bulbPink' : 'bulbCyan'); L.b.cyl(1.2, 0.5, 5, 'purple', [Math.cos(a) * 22, -5.5, Math.sin(a) * 22], null, 12); }
-    bunting(L, V(-22, 3.5, -3), V(22, 3.5, -3), 30, 2);
 
     // spawns in a ring
     L.spawns = [];

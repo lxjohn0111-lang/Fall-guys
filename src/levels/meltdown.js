@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { V, bouncePad, lampPost } from './kit.js';
 import { G } from '../core/globals.js';
 
-const LAYERS = [{ y: 0, col: '#ff6fb0', r: 14.5 }, { y: -6.5, col: '#ffd23f', r: 13.5 }, { y: -13, col: '#3fd0ff', r: 12.5 }, { y: -19.5, col: '#8be04e', r: 11.5 }];
+const LAYERS = [{ y: 0, col: '#ff6fb0', r: 16 }, { y: -6.5, col: '#ffd23f', r: 15 }, { y: -13, col: '#3fd0ff', r: 14 }, { y: -19.5, col: '#8be04e', r: 13 }, { y: -26, col: '#c77dff', r: 12 }];
 const S = 2.05;
 
 export default {
@@ -14,7 +14,7 @@ export default {
   final: true,
   theme: 'sunset',
   music: 'final',
-  timeLimit: 120,
+  timeLimit: 150,
   desc: 'Jelly cubes melt after you touch them. Be the last Wobbler standing!',
   tip: 'Keep moving - every cube you touch melts!',
   build(L) {
@@ -49,7 +49,7 @@ export default {
       L.root.add(im);
       meshes.push(im);
       // decorative ring & supports for each layer
-      L.b.torus(ly.r + 1.6, 0.35, ['pink', 'yellow', 'cyan', 'lime'][li], [0, ly.y - 0.4, 0], [Math.PI / 2, 0, 0], 80, 12);
+      L.b.torus(ly.r + 1.6, 0.35, ['pink', 'yellow', 'cyan', 'lime', 'purple'][li], [0, ly.y - 0.4, 0], [Math.PI / 2, 0, 0], 80, 12);
       for (let p = 0; p < 10; p++) {
         const a = p / 10 * Math.PI * 2;
         L.b.sphere(0.22, p % 2 ? 'bulbPink' : 'bulb', [Math.cos(a) * (ly.r + 1.6), ly.y - 0.05, Math.sin(a) * (ly.r + 1.6)], 1, 8);
@@ -60,13 +60,13 @@ export default {
     // rescue bounce pads on the bottom layer rim
     for (let p = 0; p < 4; p++) {
       const a = p / 4 * Math.PI * 2 + Math.PI / 4;
-      const BL = LAYERS[3];
+      const BL = LAYERS[LAYERS.length - 1];
       const r = BL.r + 3.4;
       L.b.cyl(1.8, 1.4, 0.8, 'purple', [Math.cos(a) * r, BL.y - 0.9, Math.sin(a) * r], null, 24);
       L.world.cyl({ radius: 1.8, height: 0.8, pos: [Math.cos(a) * r, BL.y - 0.9, Math.sin(a) * r] });
       bouncePad(L, { x: Math.cos(a) * r, y: BL.y - 0.5, z: Math.sin(a) * r, r: 1.2, power: 19, push: V(-Math.cos(a) * 3.5, 0, -Math.sin(a) * 3.5) });
     }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; lampPost(L, Math.cos(a) * 18.5, -2, Math.sin(a) * 18.5, 'bulb'); L.b.cyl(1, 0.4, 22, 'purple', [Math.cos(a) * 18.5, -13, Math.sin(a) * 18.5], null, 12); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; lampPost(L, Math.cos(a) * 18.5, -2, Math.sin(a) * 18.5, 'bulb'); L.b.cyl(1, 0.4, 30, 'purple', [Math.cos(a) * 18.5, -17, Math.sin(a) * 18.5], null, 12); }
 
     // tile logic
     const white = new THREE.Color('#ffffff');
@@ -110,12 +110,12 @@ export default {
       }
       // overtime: random melting accelerates
       meltClock += dt;
-      if (show.roundT > 60) {
-        const rate = (show.roundT - 60) * 0.06;
+      if (show.roundT > 90) {
+        const rate = (show.roundT - 90) * 0.05;
         if (Math.random() < rate * dt * 10) { const cand = tiles.filter((t) => t.state === 0); if (cand.length) touch(cand[Math.floor(Math.random() * cand.length)]); }
       }
     };
-    L.hudExtra = (show) => (show.roundT > 60 ? 'HEATWAVE!' : null);
+    L.hudExtra = (show) => (show.roundT > 90 ? 'HEATWAVE!' : null);
 
     // spawns on top layer
     L.spawns = [];
@@ -124,7 +124,7 @@ export default {
       const t = top[i % top.length];
       L.spawns.push({ pos: V(t.x, 0.6, t.z), yaw: Math.atan2(-t.x, -t.z) });
     }
-    L.center = V(0, -8, 0); L.radius = 60; L.killY = -27; L.seaY = -32;
+    L.center = V(0, -11, 0); L.radius = 60; L.killY = -33.5; L.seaY = -39;
     L.spawnYaw = Math.PI;
     L.introPath = [V(0, 30, -36), V(28, 12, -18), V(26, -14, 18), V(0, 4, 28), V(0, 9, 21)];
     L.introLook = [V(0, -8, 0), V(0, -8, 0), V(0, -12, 0), V(0, -2, 0), V(0, 0, 0)];

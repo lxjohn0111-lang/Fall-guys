@@ -9,8 +9,8 @@ const _d = new THREE.Vector3();
 export class CameraRig {
   constructor(camera) {
     this.cam = camera;
-    this.yaw = 0; this.pitch = 0.32; this.dist = 7.4;
-    this.targetDist = 7.4;
+    this.yaw = 0; this.pitch = 0.3; this.dist = 6.6;
+    this.targetDist = 6.6;
     this.target = new THREE.Vector3();
     this.lookAt = new THREE.Vector3();
     this.pos = new THREE.Vector3(0, 5, -8);
@@ -28,7 +28,7 @@ export class CameraRig {
     this.mode = 'follow';
     this.follow = entity;
     if (snap && entity) {
-      this.target.copy(entity.pos).add(_v.set(0, 1.1, 0));
+      this.target.copy(entity.pos).add(_v.set(0, 1.3, 0));
       this.lookAt.copy(this.target);
       this._computeDesired(_d);
       this.pos.copy(_d);
@@ -91,7 +91,7 @@ export class CameraRig {
       if (Math.abs(l.x) + Math.abs(l.y) > 0.01) this.lastLook = 0; else this.lastLook += dt;
       this.yaw -= l.x * sens;
       this.pitch = clamp(this.pitch + l.y * sens * 0.8 * inv, -0.25, 1.2);
-      if (input.wheel) this.targetDist = clamp(this.targetDist + input.wheel * 0.8, 4.5, 12);
+      if (input.wheel) this.targetDist = clamp(this.targetDist + input.wheel * 0.8, 4.2, 12);
       // gentle auto-align for touch / gamepad players while running
       if ((input.usingTouch || input.usingPad) && e && this.lastLook > 1.2) {
         const sp = Math.hypot(e.vel.x, e.vel.z);
@@ -100,7 +100,7 @@ export class CameraRig {
     }
     this.dist = damp(this.dist, this.targetDist, 6, dt);
     if (e) {
-      const ty = e.pos.y + 1.05;
+      const ty = e.pos.y + 1.3;
       _v.set(e.pos.x, ty, e.pos.z);
       // lazy vertical follow while airborne
       const vy = e.grounded ? 14 : 5;

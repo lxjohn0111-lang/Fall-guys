@@ -14,7 +14,7 @@ r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#a9e8ff');
 const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.85;
 const cam = new THREE.PerspectiveCamera(30, W/H, 0.1, 100);
-cam.position.set(0, 5.5, 15); cam.lookAt(0, 0.6, 0);
+cam.position.set(0, 6, 16); cam.lookAt(0, 0.8, 0);
 const sun = new THREE.DirectionalLight('#fff4e0', 2.6); sun.position.set(4, 8, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera, {left:-10,right:10,top:10,bottom:-10}); sun.shadow.bias=-0.0005; sun.shadow.normalBias=0.02;
 scene.add(sun); scene.add(new THREE.HemisphereLight('#bfe9ff', '#ffb6d9', 0.9));

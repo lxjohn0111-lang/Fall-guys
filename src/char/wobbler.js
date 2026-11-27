@@ -135,7 +135,7 @@ export class Wobbler {
       rate = 18;
       if (st.footstep && runW > 0.5) {
         const stepPhase = Math.floor(ph / Math.PI);
-        if (stepPhase !== this._lastStep) { this._lastStep = stepPhase; this.sqv -= 0.35; if (st.onStep) st.onStep(); }
+        if (stepPhase !== this._lastStep) { this._lastStep = stepPhase; this.sqv -= 0.22; if (st.onStep) st.onStep(); }
       }
     } else if (mode === 'air') {
       const up = st.vy > 0;
@@ -254,7 +254,7 @@ export class Wobbler {
     this.jx = clamp(this.jx, -0.45, 0.45); this.jz = clamp(this.jz, -0.45, 0.45);
     this.sqv += (-this.sq * 260 - this.sqv * 11) * dt;
     this.sq += this.sqv * dt;
-    this.sq = clamp(this.sq, -0.38, 0.45);
+    this.sq = clamp(this.sq, -0.3, 0.3);
 
     // ---- blend pose ----
     const p = this.pose;
@@ -263,7 +263,7 @@ export class Wobbler {
     const B = this.b;
     B.pelvis.position.y = B.pelvis.userData.rest.y + p.pY;
     B.pelvis.rotation.set(p.pX, p.pRY, p.pZ);
-    const sqY = 1 + this.sq, sqXZ = 1 - this.sq * 0.55;
+    const sqY = 1 + this.sq * 0.8, sqXZ = 1 - this.sq * 0.45;
     B.body.scale.set(sqXZ, sqY, sqXZ);
     B.spine.rotation.set(p.sX + this.jx * 0.55, p.sY, p.sZ + this.jz * 0.55);
     B.head.rotation.set(p.hX + this.jx * 0.9, p.hY, p.hZ + this.jz * 0.9);

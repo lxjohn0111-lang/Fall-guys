@@ -23,6 +23,7 @@ export class Level {
     this.seaY = -12;
     this.finishZone = null;
     this.zones = [];
+    this.dangers = [];
     this.t = 0;
     this.started = false;
     this.bulbMeshes = [];
@@ -658,3 +659,160 @@ export function sign(L, text, x, y, z, ry = 0, w = 5, opts = {}) {
 }
 
 export { rbox };
+
+// ---------- Extra obstacle prefabs ----------
+
+// Pop-up bumper that periodically rises out of the floor
+export function popper(L, x, y, z, period, phase) {
+  const b = L.b;
+  b.cyl(0.95, 0.95, 0.06, 'rubber', [x, y + 0.11, z], null, 24);
+  b.torus(0.95, 0.08, 'chrome', [x, y + 0.12, z], [Math.PI / 2, 0, 0], 28, 6);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 8, 28), new THREE.MeshStandardMaterial({ color: '#ffd0e0', emissive: '#ff3d8b', emissiveIntensity: 0 }));
+  ring.rotation.x = Math.PI / 2; ring.position.set(x, y + 0.14, z);
+  L.root.add(ring);
+  const head = L.dyn((d) => {
+    d.cyl(0.75, 0.8, 1.6, 'stripeVPink', [0, -0.8, 0], null, 24);
+    d.sphere(0.8, 'yellow', [0, 0, 0], [1, 0.55, 1], 20);
+    d.torus(0.78, 0.09, 'white', [0, -0.15, 0], [Math.PI / 2, 0, 0], 24, 6);
+    d.sphere(0.18, 'bulbPink', [0, 0.42, 0], 1, 10);
+  });
+  const col = L.world.cyl({ radius: 0.8, height: 1.6, object: head, offset: V(0, -0.6, 0), knock: 9, knockUp: 0.9, hazard: true });
+  L.addUpdater((dt, t) => {
+    const ph = ((t + phase) % period) / period;
+    let h;
+    if (ph < 0.55) h = 0; else if (ph < 0.62) h = (ph - 0.55) / 0.07; else if (ph < 0.82) h = 1; else if (ph < 0.92) h = 1 - (ph - 0.82) / 0.1; else h = 0;
+    head.position.set(x, y - 1.0 + h * 1.6, z);
+    ring.material.emissiveIntensity = ph > 0.38 && ph < 0.6 ? 1.5 + Math.sin(t * 30) * 1.2 : 0;
+    col.enabled = h > 0.05;
+    col.knock = ph < 0.66 ? 9 : 4;
+  });
+}
+
+// Goo geyser: bubbles as a warning, then erupts and launches anyone standing on it
+export function geyser(L, { x, y, z, r = 1.25, period = 4.2, phase = 0, color = '#ff5fa2' }) {
+  const b = L.b;
+  b.cyl(r + 0.35, r + 0.45, 0.22, 'rubber', [x, y + 0.05, z], null, 28);
+  b.torus(r + 0.3, 0.1, 'chrome', [x, y + 0.17, z], [Math.PI / 2, 0, 0], 32, 8);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; b.box(r * 2, 0.05, 0.07, 'steel', [x, y + 0.18, z], [0, a, 0], 0.01); }
+  const goo = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.25, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.85 });
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.08, 28), goo);
+  pool.position.set(x, y + 0.14, z);
+  const col3 = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r * 0.95, 1, 24, 1, true), goo);
+  col3.position.set(x, y, z);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(r * 0.85, 20, 12), goo);
+  L.root.add(pool, col3, cap);
+  const bubbles = [];
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.14 + i * 0.03, 10, 8), goo);
+    L.root.add(m); bubbles.push({ m, ph: Math.random() * 6 });
+  }
+  let erupting = false;
+  const trig = L.world.cyl({ radius: r, height: 5, pos: [x, y + 2.5, z], solid: false });
+  trig.onContact = (e) => {
+    if (!erupting || e.knockCd > 0) return;
+    const a = Math.random() * Math.PI * 2;
+    e.knock(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), 3.5, 3.2);
+  };
+  const danger = { x, z, r: r + 0.3, on: () => false };
+  L.dangers.push(danger);
+  L.addUpdater((dt, t) => {
+    const ph = ((t + phase) % period) / period;
+    const warn = ph > 0.5 && ph < 0.72;
+    erupting = ph >= 0.72 && ph < 0.9;
+    danger.on = () => { const p2 = ((L.t + phase) % period) / period; return p2 > 0.42; };
+    const hgt = erupting ? Math.sin(((ph - 0.72) / 0.18) * Math.PI) * 6 : 0;
+    col3.visible = hgt > 0.1; cap.visible = hgt > 0.1;
+    col3.scale.set(1, Math.max(0.01, hgt), 1);
+    col3.position.y = y + hgt / 2;
+    cap.position.set(x, y + hgt, z);
+    cap.scale.setScalar(0.8 + Math.sin(t * 20) * 0.1);
+    pool.scale.y = warn ? 1 + Math.sin(t * 30) * 0.8 : 1;
+    goo.emissiveIntensity = warn ? 0.6 + Math.sin(t * 25) * 0.4 : 0.25;
+    bubbles.forEach((bb, i) => {
+      const k = ((t * 1.6 + bb.ph) % 1);
+      const show = warn || erupting;
+      bb.m.visible = show;
+      bb.m.position.set(x + Math.cos(bb.ph * 5) * r * 0.5, y + 0.2 + k * (erupting ? 4 : 0.9), z + Math.sin(bb.ph * 5) * r * 0.5);
+    });
+  });
+}
+
+// Giant striped rolling pin lying along Z: run along the top while it spins you sideways
+export function rollingPin(L, { x, y, z0, len = 24, r = 1.5, speed = 1.4, mat = 'stripeVPink' }) {
+  const b = L.b;
+  const zc = z0 + len / 2;
+  for (const s of [-1, 1]) {
+    const ez = zc + s * (len / 2 + 0.6);
+    b.box(1.6, r * 2 + 2, 1.0, 'purple', [x, y - r - 1, ez], null, 0.25);
+    b.cyl(0.5, 0.5, 1.2, 'chrome', [x, y - r, ez], [Math.PI / 2, 0, 0], 16);
+  }
+  const pin = L.dyn((d) => {
+    d.cyl(r, r, len, mat, [0, 0, 0], [Math.PI / 2, 0, 0], 40);
+    for (let k = 0; k < 6; k++) d.torus(r + 0.02, 0.07, 'white', [0, 0, -len / 2 + (k + 0.5) * len / 6], [0, 0, 0], 40, 8);
+    for (const s of [-1, 1]) {
+      d.cyl(r * 0.75, r * 0.9, 0.5, 'yellow', [0, 0, s * (len / 2 + 0.2)], [Math.PI / 2, 0, 0], 28);
+      d.cyl(0.35, 0.35, 1.1, 'wood', [0, 0, s * (len / 2 + 0.9)], [Math.PI / 2, 0, 0], 12);
+    }
+  });
+  pin.position.set(x, y - r, zc);
+  L.world.cyl({ radius: r, height: len, object: pin, offsetQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)) });
+  L.addUpdater((dt, t) => { pin.rotation.z = t * speed; });
+}
+
+// Turnstile bridge: a hub with four arms rotating slowly; ride an arm across the gap
+export function turnstile(L, { x, y, z, R = 7, armW = 2.4, speed = 0.55, mat = 'tileYellow', side = 'stripePY' }) {
+  const b = L.b;
+  b.cyl(0.9, 0.5, 9, 'purple', [x, y - 5.2, z], null, 16);
+  const tt = L.dyn((d) => {
+    d.cyl(1.7, 1.7, 0.7, side, [0, -0.35, 0], null, 36);
+    d.cyl(1.55, 1.55, 0.1, 'radialYellow', [0, 0.02, 0], null, 36);
+    d.sphere(0.35, 'bulb', [0, 0.25, 0], [1, 0.5, 1], 12);
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4 * Math.PI * 2;
+      const cx = Math.cos(a), cz = Math.sin(a);
+      const L2 = R - 1.4;
+      d.group([cx * (1.4 + L2 / 2), 0, cz * (1.4 + L2 / 2)], [0, -a, 0], () => {
+        d.box(L2, 0.7, armW, side, [0, -0.35, 0], null, 0.2, { uvScale: 0.4 });
+        d.box(L2 - 0.2, 0.12, armW - 0.3, mat, [0, 0.0, 0], null, 0.05, { uvScale: 0.3 });
+        d.sphere(0.14, i % 2 ? 'bulbPink' : 'bulbCyan', [L2 / 2 - 0.1, -0.35, armW / 2 + 0.02], [1, 1, 0.5], 8);
+        d.sphere(0.14, i % 2 ? 'bulbPink' : 'bulbCyan', [L2 / 2 - 0.1, -0.35, -armW / 2 - 0.02], [1, 1, 0.5], 8);
+      });
+    }
+  });
+  tt.position.set(x, y, z);
+  L.world.cyl({ radius: 1.7, height: 0.8, object: tt, offset: V(0, -0.35, 0) });
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * Math.PI * 2;
+    const L2 = R - 1.4;
+    L.world.box({ size: [L2, 0.82, armW], object: tt, offset: V(Math.cos(a) * (1.4 + L2 / 2), -0.33, Math.sin(a) * (1.4 + L2 / 2)), offsetQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)) });
+  }
+  L.addUpdater((dt, t) => { tt.rotation.y = t * speed + Math.PI / 4; });
+  return tt;
+}
+
+// Sliding block wall: two padded blocks slide across a corridor, leaving a moving gap
+export function blockRow(L, { y, z, w = 14, speed = 1, phase = 0, mat = 'foamBlue' }) {
+  const bw = w * 0.33, h = 2.4, d = 1.6, gap = 2.0;
+  const holder = L.dyn((bb) => {
+    for (const s of [-1, 1]) {
+      bb.box(bw, h, d, mat, [s * (bw / 2 + gap), h / 2, 0], null, 0.35, { uvScale: 0.6 });
+      bb.box(bw + 0.1, 0.2, d + 0.1, 'white', [s * (bw / 2 + gap), h, 0], null, 0.08);
+      bb.sphere(0.25, 'bulbPink', [s * (bw / 2 + gap), h + 0.2, 0], 1, 10);
+    }
+  });
+  holder.position.set(0, y, z);
+  for (const s of [-1, 1]) L.world.box({ size: [bw, h, d], object: holder, offset: V(s * (bw / 2 + gap), h / 2, 0), knock: 5, knockUp: 0.3, hazard: true, userData: { tall: true } });
+  const amp = w / 2 - 2.2;
+  L.addUpdater((dt, t) => { holder.position.x = Math.sin(t * speed + phase) * amp; });
+  return holder;
+}
+
+// Static bumper post (bouncy obstacle)
+export function bumper(L, x, y, z, r = 0.8) {
+  const b = L.b;
+  b.cyl(r, r * 1.1, 1.4, 'stripeVCyan', [x, y + 0.7, z], null, 24);
+  b.sphere(r, 'pink', [x, y + 1.4, z], [1, 0.5, 1], 18);
+  b.torus(r + 0.04, 0.1, 'white', [x, y + 0.5, z], [Math.PI / 2, 0, 0], 24, 6);
+  b.sphere(0.16, 'bulbCyan', [x, y + 1.82, z], 1, 8);
+  L.world.cyl({ radius: r, height: 1.8, pos: [x, y + 0.9, z], knock: 7, knockUp: 0.35 });
+}
