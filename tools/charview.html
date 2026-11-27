@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#9fe6ff}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createWobblerMesh } from '../src/char/model.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const canvas = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true });
+r.setSize(1200, 700); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fe6ff');
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.85;
+const cam = new THREE.PerspectiveCamera(35, 1200/700, 0.1, 100);
+const params = new URLSearchParams(location.search);
+const view = params.get('view') || 'front';
+if (view === 'front') cam.position.set(0, 0.9, 3.2); else if (view==='side') cam.position.set(5,1.0,0.5); else cam.position.set(-3, 2.5, -3.5);
+cam.lookAt(0, 0.55, 0);
+const sun = new THREE.DirectionalLight('#fff4e0', 2.6); sun.position.set(3, 6, 4); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-4; sun.shadow.camera.right=4; sun.shadow.camera.top=4; sun.shadow.camera.bottom=-4; sun.shadow.bias=-0.0005; sun.shadow.normalBias = 0.02;
+scene.add(sun); scene.add(new THREE.HemisphereLight('#bfe9ff', '#ffb6d9', 0.9));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(8, 48), new THREE.MeshStandardMaterial({ color: '#fff2fb', roughness: 0.6 }));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const pats = [0, 3, 1, 9, 16];
+const cols = [['#ff5fa2','#ffffff','#ffd23f'],['#3fd0ff','#ffffff','#ff5fa2'],['#ffd23f','#2b2d5c','#000'],['#2a1b5c','#9b6bff','#3fd0ff'],['#ff8a3d','#fff1d6','#2b1a10']];
+const chars = [];
+pats.forEach((p, i) => {
+  const c = createWobblerMesh();
+  const u = c.u;
+  u.uPattern.value = p; u.uColA.value.set(cols[i][0]); u.uColB.value.set(cols[i][1]); u.uColC.value.set(cols[i][2]);
+  u.uSprout.value.set(cols[i][0]); u.uHand.value.set('#ffffff'); u.uFoot.value.set(i%2? '#ff5fa2':'#4f7bff');
+  c.mesh.position.x = (i - 2) * 1.25;
+  if (params.get('pose') === 'run') {
+    c.bones.thighL.rotation.x = -0.7; c.bones.thighR.rotation.x = 0.6; c.bones.shinR.rotation.x = 0.8;
+    c.bones.armL.rotation.y = -0.8; c.bones.armR.rotation.y = -0.8; c.bones.armL.rotation.z = -0.5; c.bones.armR.rotation.z = 0.5;
+    c.bones.foreL.rotation.y = -0.6; c.bones.head.rotation.x = -0.2; c.bones.spine.rotation.x = 0.15;
+  }
+  if (params.get('pose') === 'up') {
+    c.bones.armL.rotation.z = 1.4; c.bones.armR.rotation.z = -1.4; u.uMouth.value = 1; u.uHappy.value = 0.6;
+  }
+  if (params.get('pose') === 'down') {
+    c.bones.armL.rotation.z = -0.7; c.bones.armR.rotation.z = 0.7; u.uBlink.value = 0.3;
+  }
+  scene.add(c.mesh); chars.push(c);
+});
+r.render(scene, cam);
+window.__done = true;
+</script></body></html>

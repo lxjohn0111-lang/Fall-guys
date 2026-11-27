@@ -1,0 +1,30 @@
+{
+  "name": "wobble-royale",
+  "version": "1.0.0",
+  "description": "Wobble Royale - a jelly party royale obstacle game for CrazyGames",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lxjohn0111-lang/Fall-guys.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/lxjohn0111-lang/Fall-guys/issues"
+  },
+  "homepage": "https://github.com/lxjohn0111-lang/Fall-guys#readme",
+  "dependencies": {
+    "@fontsource/fredoka": "^5.1.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,21 @@
+// Shared runtime context, filled in by main.js
+export const G = {
+  renderer: null,
+  scene: null,
+  camera: null,
+  gfx: null,
+  input: null,
+  audio: null,
+  save: null,
+  ui: null,
+  sdk: null,
+  show: null,
+  lobby: null,
+  fx: null,
+  env: null,
+  time: 0,
+  dt: 0,
+  quality: 'high',
+  isMobile: false,
+  paused: false,
+};

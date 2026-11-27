@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#9fe6ff}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { Wobbler } from '../src/char/wobbler.js';
+import { SKINS } from '../src/char/skins.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const params = new URLSearchParams(location.search);
+const page = +(params.get('page') || 0);
+const W = 1400, H = 800;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#a9e8ff');
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.85;
+const cam = new THREE.PerspectiveCamera(30, W/H, 0.1, 100);
+cam.position.set(0, 5.5, 15); cam.lookAt(0, 0.6, 0);
+const sun = new THREE.DirectionalLight('#fff4e0', 2.6); sun.position.set(4, 8, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera, {left:-10,right:10,top:10,bottom:-10}); sun.shadow.bias=-0.0005; sun.shadow.normalBias=0.02;
+scene.add(sun); scene.add(new THREE.HemisphereLight('#bfe9ff', '#ffb6d9', 0.9));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#fff2fb', roughness: 0.6 }));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const list = SKINS.slice(page*24, page*24+24);
+const ws = [];
+list.forEach((s, i) => {
+  const w = new Wobbler(s.id);
+  const col = i % 8, row = Math.floor(i / 8);
+  w.root.position.set((col - 3.5) * 1.55, 0.48, (row - 1) * 2.2 - 0.5);
+  scene.add(w.root); ws.push(w);
+});
+const modes = ['idle','run','celebrate'];
+for (let k = 0; k < 40; k++) ws.forEach((w, i) => w.update(1/60, { mode: params.get('mode') || 'idle', speed: params.get('mode')==='run'?7:0, maxSpeed: 8, yaw: 0, vel: new THREE.Vector3(), emote: ['cheer','dance','wave','flex'][i%4] }));
+r.render(scene, cam);
+window.__done = true;
+</script></body></html>
