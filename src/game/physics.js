@@ -54,6 +54,9 @@ export class Collider {
     this.updateAABB();
   }
 
+  // is the collider's local up axis close to world up? (works for any yaw)
+  upright() { const q = this.quat; return 1 - 2 * (q.x * q.x + q.z * q.z) > 0.7; }
+
   updateBound() {
     if (this.type === 'box') this.boundR = this.half.length();
     else if (this.type === 'cyl') this.boundR = Math.hypot(this.radius, this.halfH);
@@ -117,7 +120,9 @@ export class Collider {
       } else {
         // inside: push out along smallest axis
         const dx = h.x - Math.abs(_l.x), dy = h.y - Math.abs(_l.y), dz = h.z - Math.abs(_l.z);
-        if (dy <= dx && dy <= dz) { _n.set(0, Math.sign(_l.y) || 1, 0); pen = dy + r; _c.y = _n.y * h.y; }
+        const dTop = h.y - _l.y;
+        if (dTop < 0.9 && this.upright()) { _n.set(0, 1, 0); pen = dTop + r; _c.y = h.y; }
+        else if (dy <= dx && dy <= dz) { _n.set(0, Math.sign(_l.y) || 1, 0); pen = dy + r; _c.y = _n.y * h.y; }
         else if (dx <= dz) { _n.set(Math.sign(_l.x) || 1, 0, 0); pen = dx + r; _c.x = _n.x * h.x; }
         else { _n.set(0, 0, Math.sign(_l.z) || 1); pen = dz + r; _c.z = _n.z * h.z; }
       }
@@ -127,7 +132,9 @@ export class Collider {
       const inR = rad <= R, inH = Math.abs(_l.y) <= H;
       if (inR && inH) {
         const dSide = R - rad, dCap = H - Math.abs(_l.y);
-        if (dCap < dSide) { _n.set(0, Math.sign(_l.y) || 1, 0); pen = dCap + r; _c.set(_l.x, _n.y * H, _l.z); }
+        const dTop = H - _l.y;
+        if (dTop < 0.9 && dTop < dSide + 0.6 && this.upright()) { _n.set(0, 1, 0); pen = dTop + r; _c.set(_l.x, H, _l.z); }
+        else if (dCap < dSide) { _n.set(0, Math.sign(_l.y) || 1, 0); pen = dCap + r; _c.set(_l.x, _n.y * H, _l.z); }
         else { _n.set(_l.x / (rad || 1), 0, _l.z / (rad || 1)); pen = dSide + r; _c.set(_n.x * R, _l.y, _n.z * R); }
       } else {
         const k = inR ? 1 : R / rad;

@@ -45,8 +45,22 @@ export class Show {
     this.active = false;
   }
 
+  createMarker() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#ffb000', emissiveIntensity: 0.9, roughness: 0.3 });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.5, 4), mat);
+    cone.rotation.x = Math.PI; cone.rotation.y = Math.PI / 4;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 8, 20), mat);
+    ring.position.y = 0.42; ring.rotation.x = Math.PI / 2;
+    g.add(cone, ring);
+    g.visible = false;
+    G.scene.add(g);
+    this.marker = g;
+  }
+
   createEntities() {
     const save = G.save.data;
+    this.createMarker();
     for (let i = 0; i < this.N; i++) {
       const isPlayer = i === 0;
       const e = new Entity({ id: i, name: isPlayer ? 'You' : botName(), skin: isPlayer ? save.skin : randomSkinId(), isPlayer });
@@ -144,8 +158,8 @@ export class Show {
       if (e.bot) e.bot.resetForRound(L);
       e.nearby = this.entities;
     }
-    // camera intro
-    G.cam.setYaw(L.spawnYaw ?? 0, 0.32);
+    // camera intro: start the follow camera behind the player's spawn heading
+    G.cam.setYaw(this.player.active ? this.player.yaw : (L.spawnYaw ?? 0), 0.32);
     this.phase = 'intro';
     this.phaseT = 0;
     if (L.introPath) G.cam.playPath(L.introPath, L.introLook, 4.6, () => this.endIntro());
@@ -274,6 +288,17 @@ export class Show {
         e.syncVisual(e._animAcc, { footstep: e.isPlayer, onStep: e.isPlayer ? () => G.audio.play('step', 0.6) : null });
         e._animAcc = 0;
       } else e.wob.root.position.copy(e.pos);
+    }
+
+    // "you" marker above the player at the start of each round
+    if (this.marker) {
+      const p = this.player;
+      const show = p.visible && (this.phase === 'countdown' || (this.phase === 'play' && this.roundT < 4) || this.phase === 'intro');
+      this.marker.visible = show;
+      if (show) {
+        this.marker.position.set(p.pos.x, p.pos.y + 1.75 + Math.sin(G.time * 5) * 0.12, p.pos.z);
+        this.marker.rotation.y += dt * 2.5;
+      }
     }
 
     // spectate target switching
@@ -658,6 +683,7 @@ export class Show {
   }
 
   dispose() {
+    if (this.marker) this.marker.visible = false;
     if (this.level) { this.level.dispose(); this.level = null; }
     for (const e of this.entities) { e.visible = false; e.active = false; e.wob.root.visible = false; }
     this.phase = 'none';

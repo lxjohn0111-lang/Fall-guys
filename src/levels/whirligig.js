@@ -61,7 +61,7 @@ export default {
     for (let i = 0; i < 3; i++) {
       const a = i / 3 * Math.PI * 2;
       const mid = (R_OUT + 1.6) / 2;
-      const c = L.world.box({ size: [R_OUT - 1.8, 0.66, 0.66], object: hub, offset: V(Math.cos(a) * mid, 0.6, Math.sin(a) * mid), offsetQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), knock: 4.2, knockUp: 0.4, hazard: true });
+      const c = L.world.box({ size: [R_OUT - 1.8, 0.66, 0.66], object: hub, offset: V(Math.cos(a) * mid, 0.6, Math.sin(a) * mid), offsetQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), knock: 7, knockUp: 0.5, hazard: true });
       armCols.push(c);
     }
     // third arm starts hidden
@@ -110,14 +110,15 @@ export default {
 
     // dynamics
     let dropOrder = [];
-    let nextDrop = 20;
+    let nextDrop = 14;
     let hubSpeed = 0.42;
     L.addUpdater((dt, t) => {
       const rt = L.started ? t - (L.startTime || 0) : 0;
       if (L.started) {
-        hubSpeed = 0.42 + Math.min(0.75, rt * 0.012);
-        if (rt > 30) tableSpeed = -0.35; else tableSpeed = 0.18;
-        if (rt > 45 && !arm3Visual.shown) { arm3Visual.shown = true; armCols[2].enabled = true; if (L.onEvent) L.onEvent('A third sweeper joins the party!'); }
+        hubSpeed = 0.45 + Math.min(1.0, rt * 0.016);
+        if (rt > 28) tableSpeed = -0.45; else tableSpeed = 0.2;
+        if (rt > 38 && !arm3Visual.shown) { arm3Visual.shown = true; armCols[2].enabled = true; if (L.onEvent) L.onEvent('A third sweeper joins the party!'); }
+        for (const c of armCols) { c.knock = 4.5 + hubSpeed * 6; c.knockUp = 0.55; }
         if (arm3Visual.shown && arm3.scale.x < 1) arm3.scale.setScalar(Math.min(1, arm3.scale.x + dt * 2));
       }
       hub.rotation.y += dt * hubSpeed * (L.started ? 1 : 0.4);
@@ -127,7 +128,7 @@ export default {
         if (!dropOrder.length) dropOrder = segs.map((s, i) => i).filter((i) => segs[i].state === 0).sort(() => Math.random() - 0.5);
         const i = dropOrder.shift();
         if (i !== undefined && segs.filter((s) => s.state === 0).length > 2) { segs[i].state = 1; segs[i].t = 0; }
-        nextDrop = rt + Math.max(2.2, 4.5 - rt * 0.03);
+        nextDrop = rt + Math.max(1.6, 3.8 - rt * 0.04);
       }
       for (const s of segs) {
         if (s.state === 1) {
@@ -157,7 +158,7 @@ export default {
     L.botThink = (bot, dt, world) => {
       const e = bot.e;
       const alive = segs.filter((s) => s.state === 0);
-      bot.wanderIn(V(0, 0, 0), Math.random() < 0.85 ? R_IN - 1.5 : R_OUT - 2.5, dt, (p) => {
+      bot.wanderIn(V(0, 0, 0), Math.random() < 0.6 ? R_IN - 1 : R_OUT - 2.5, dt, (p) => {
         const r = Math.hypot(p.x, p.z);
         if (r < 3) return false;
         if (r < R_IN - 0.5) return true;

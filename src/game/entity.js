@@ -263,6 +263,8 @@ export class Entity {
       for (let ci = 0; ci < cand.length; ci++) {
         const col = cand[ci];
         if (!col.enabled) continue;
+        // knocked-down Wobblers pass through hazards so sweepers don't plow them along
+        if (col.hazard && (this.state === 'tumble' || this.state === 'getup')) continue;
         for (let si = 0; si < (low ? 1 : 2); si++) {
           const off = si === 0 ? 0 : PHYS.topOffset;
           const r = si === 0 ? PHYS.radius : PHYS.topRadius;

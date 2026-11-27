@@ -211,7 +211,7 @@ export class Bot {
       if (toward < 0.6) continue;
       if (_o.y > e.pos.y + 0.7 || (c.userData && c.userData.tall)) continue;
       const tti = (dist - 0.5) / toward;
-      const err = (Math.random() - 0.5) * (1 - this.skill) * 0.25;
+      const err = (Math.random() - 0.5) * ((1 - this.skill) * 0.25 + toward * 0.025);
       if (tti < 0.22 + err) {
         if (Math.random() < this.jumpAcc) this.queueJump(0);
         this.hazardCd = 0.55;
