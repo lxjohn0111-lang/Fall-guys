@@ -83,7 +83,7 @@ Debug: `?level=<id>` forces round 1 (`jellyjog`, `gears`, `bubble`, `whirligig`,
 ### Uploading to CrazyGames
 
 1. `npm run build`
-2. Zip the **contents** of `dist/` (so `index.html` is at the zip root): `cd dist && zip -r ../wobble-royale.zip .`
+2. Or run `npm run package`, which builds and writes `wobble-royale-crazygames.zip` (with `index.html` at the zip root)
 3. Upload the zip in the CrazyGames Developer Portal as an HTML5 game. All asset paths are relative (`base: './'`).
 
 ## Project structure

@@ -67,6 +67,7 @@ export default {
   name: 'Bubble Bounce',
   type: 'race',
   theme: 'pastel',
+  timeLimit: 165,
   music: 'race',
   desc: 'Bounce on mushrooms, brave the wind and hop the crumbling clouds!',
   tip: 'Clouds crumble after you step on them - keep moving!',
@@ -89,7 +90,7 @@ export default {
     platform(L, { x: 0, y: Y, z: 47, w: 12, d: 18, top: 'tileMint', side: 'stripeCW', underMat: 'cyan' });
     [41.5, 47, 52.5].forEach((z, i) => {
       const per = 3.4, ph = i * 1.1;
-      fan(L, { x: 8.2, y: Y - 1.8, z, dir: V(-1, 0, 0), range: 17, width: 4.4, strength: 19, on: (t) => ((t + ph) % per) < 1.7 });
+      fan(L, { x: 8.2, y: Y - 1.8, z, dir: V(-1, 0, 0), range: 17, width: 4.4, strength: 15, on: (t) => ((t + ph) % per) < 1.7 });
       L.b.box(4, 0.8, 4, 'purple', [8.2, Y - 2.2, z - 0.4], null, 0.2);
     });
     sign(L, 'WINDY WAY', 0, Y + 4.2, 37.6, 0, 4.5);
@@ -102,8 +103,8 @@ export default {
     platform(L, { x: 0, y: Y, z: 86.5, w: 14, d: 8, top: 'tileYellow', side: 'stripeCW', underMat: 'cyan' });
     // Windmill run
     platform(L, { x: 0, y: Y, z: 102, w: 11, d: 23, top: 'tilePurple', side: 'stripePW', underMat: 'cyan' });
-    windmill(L, { x: 0, y: Y, z: 96.5, len: 7, speed: 0.95 });
-    windmill(L, { x: 0, y: Y, z: 107.5, len: 7, speed: -1.15 });
+    windmill(L, { x: 0, y: Y, z: 96.5, len: 7, speed: 0.75 });
+    windmill(L, { x: 0, y: Y, z: 107.5, len: 7, speed: -0.9 });
     // Final slope with bouncing balls
     ramp(L, { x: 0, y0: Y, y1: 8, z0: 113.5, z1: 130, w: 14, top: 'tileWhite', side: 'stripeCW' });
     ballSpawner(L, { from: V(0, 11, 131), dir: V(0, 0, -1), count: 6, interval: 1.7, radius: 1.2, speed: 3.5, spread: 9, mats: ['dotsCyan', 'dotsPink', 'dotsYellow'] });
