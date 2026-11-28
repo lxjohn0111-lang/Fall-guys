@@ -77,7 +77,13 @@ export class Bot {
       this.target.set(node.xFn() + this.offsetFor(i) * node.w, node.p.y, node.p.z);
     } else if (node.lanes) {
       this.lanes = this.lanes || {};
-      if (this.lanes[node.group] === undefined) this.lanes[node.group] = Math.floor(Math.random() * node.lanes.length);
+      if (this.lanes[node.group] === undefined) {
+        if (node.nearest) {
+          let bi = 0, bd = Infinity;
+          node.lanes.forEach((lx, k) => { const d = Math.abs(lx - e.pos.x) + Math.random() * 0.3; if (d < bd) { bd = d; bi = k; } });
+          this.lanes[node.group] = bi;
+        } else this.lanes[node.group] = Math.floor(Math.random() * node.lanes.length);
+      }
       this.target.set(node.lanes[this.lanes[node.group]] + (this.offsetFor(i) * node.w), node.p.y, node.p.z);
     } else {
       const off = this.offsetFor(i) * node.w;
@@ -87,7 +93,9 @@ export class Bot {
     _v.subVectors(e.pos, node.p);
     const along = _v.x * _dir.x + _v.z * _dir.z;
     const vertOk = e.pos.y > node.p.y - 2.5;
-    if ((along > -0.6 && vertOk) || (Math.hypot(_v.x, _v.z) < 1.4 && vertOk)) {
+    const holding = node.holdUntilY !== undefined && e.pos.y < node.holdUntilY;
+    const landedOk = e.grounded || along > 2.5 || !node.lanes;
+    if (!holding && landedOk && ((along > -0.6 && vertOk) || (Math.hypot(_v.x, _v.z) < 1.4 && vertOk))) {
       if (this.wp < path.length - 1) this.wp++;
     }
     // progress metric
@@ -136,8 +144,9 @@ export class Bot {
       if (gap) {
         // check landing zone
         let landing = false;
-        for (let d = 2.4; d <= 5.4; d += 0.75) {
-          const g = world.groundBelow(e.pos.x + mx * d, e.pos.y + 2.2, e.pos.z + mz * d, 4.5);
+        const reachK = 1 / Math.sqrt(Math.max(0.2, e.lastGravMul ?? 1));
+        for (let d = 2.4; d <= 5.4 * reachK; d += 0.75) {
+          const g = world.groundBelow(e.pos.x + mx * d, e.pos.y + 2.2 * reachK, e.pos.z + mz * d, 4.5 * reachK);
           if (g && g.y > e.pos.y - 2.4 && g.n.y > 0.6) { landing = true; break; }
         }
         if (landing || node.jump) {
@@ -213,6 +222,8 @@ export class Bot {
       if (Math.random() < 0.3 && this.wp > 0) this.wp--;
     }
 
+    // ease off in low gravity so jumps don't overshoot
+    if ((e.lastGravMul ?? 1) < 0.8 && (e.lastGravMul ?? 1) > 0.05) { mx *= 0.7; mz *= 0.7; }
     inp.x = mx; inp.z = mz;
   }
 

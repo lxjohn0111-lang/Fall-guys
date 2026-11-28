@@ -14,20 +14,29 @@ way through elimination rounds until one of them takes the crown.
   only appear after you leave a show.
 - **Full shows:** 4 rounds per show (race → race/points → survival/points → final). 40 players
   (32 on mobile), shrinking every round until a single winner takes the crown.
-- **11 rounds** (finals are the longest courses in the show):
-  | Round | Type | Highlights |
-  |---|---|---|
-  | Jelly Jog | Race (~250 m) | pop-up bumpers, spinner field, sliding platforms, hammer bridges, conveyor + rolling candy balls, bounce pads, spinning bridges |
-  | Gear Gauntlet | Race (~245 m) | rotating gear stairs, piston alley, log rollers, weight-tilting plates, rolling pins, sliding walls |
-  | Bubble Bounce | Race (~240 m) | mushroom steps, wind fans, crumbling clouds, windmill rotors, geysers, spinning bridges |
-  | Rolling Pin Run | Race (~230 m) | goo geysers, giant rolling pins, turnstile bridges, sliding walls, elevators, hammers, conveyor |
-  | Candy Cascade | Race (~275 m) | slippery downhill chutes with bumpers, spinners, clouds, pistons, bounce pads, windmills, tilt plates, logs |
-  | Whirligig | Survival | spinning turntable, accelerating sweeper arms, an outer ring that breaks apart |
-  | Ball Bash | Survival | six candy cannons fire (mega) balls across the arena |
-  | Star Scramble | Points | collect stars (gold = 3) on a multi-level arena; falling drops your stars |
-  | Melt Down | Final | five layers of jelly cubes that melt after you touch them; last one standing wins |
-  | Crown Climb | Final (~340 m) | a marathon climb through hammers, pins, elevators, geysers, sliding walls and bridges to the crown |
-  | Royal Gauntlet | Final (~420 m) | the longest course: nearly every obstacle in the show, then grab the crown |
+- **20 rounds** across 7 visual vibes (each with its own sky, lighting, sea, island scenery, ambient particles and music):
+  | Round | Type | Vibe | Highlights |
+  |---|---|---|---|
+  | Jelly Jog | Race | Candy day | poppers, spinner field, sliders, hammer bridges, conveyor + balls, bounce pads, spinning bridges |
+  | Gear Gauntlet | Race | Toy factory | gear stairs, piston alley, log rollers, tilt plates, rolling pins, sliding walls |
+  | Bubble Bounce | Race | Pastel sky | mushroom steps, wind fans, crumbling clouds, windmills, geysers, spinning bridges |
+  | Rolling Pin Run | Race | Candy day | goo geysers, rolling pins, turnstile bridges, sliding walls, elevators, hammers |
+  | Candy Cascade | Race | Pastel sky | slippery chutes with bumpers, spinners, clouds, pistons, windmills, tilt plates |
+  | Frosty Peaks | Race | Snowy winter | avalanche of growing snowballs, ice spikes, icicle hammers, slippery ice rink, ski jump |
+  | Neon Night | Race | Neon disco | laser sweepers, beat bridges that blink to the music, laser gates, neon sliders |
+  | Lava Rush | Race | Volcano | meteor showers with warning targets, sinking basalt pillars, fire bars, lava geysers |
+  | Jungle Jam | Race | Tropical jungle | coconut climb, vine swings, chomper plants, river rafts, log rollers |
+  | Cosmic Hop | Race | Outer space | orbiting asteroids, low-gravity leaps, UFO tractor beam, space lasers, meteors |
+  | Carnival Chaos | Race | Night carnival | carousel, whack mallets, bumper cars, duck pond, popping balloon stairs |
+  | Whirligig | Survival | Twilight | spinning turntable, accelerating sweepers, breaking outer ring |
+  | Ball Bash | Survival | Sunset | six candy cannons fire (mega) balls across the arena |
+  | Rising Tide | Survival | Lagoon | climb the spiral tower while the goo rises; sweeper arms circle the tower |
+  | Star Scramble | Points | Twilight | collect stars (gold = 3); falling drops your stars |
+  | Spotlight Scramble | Points | Neon stage | score by standing in the roaming spotlight; lasers and bumper cars in the way |
+  | Melt Down | Final | Sunset | five layers of melting jelly cubes; last one standing wins |
+  | Crown Climb | Final | Golden | ~340 m marathon to the crown |
+  | Royal Gauntlet | Final | Twilight | ~420 m: nearly every obstacle in the show |
+  | Meteor Summit | Final | Volcano | ~380 m climb through meteors, fire and lava to the crown |
 - **Course composer** (`src/levels/sections.js`): chainable obstacle sections that each build their own geometry,
   bot route and respawn checkpoints, so new long courses are quick to assemble.
 - **Wobblers:** tall jelly-bean shaped, procedurally modeled **skinned** characters. Body, arms, mitten hands, legs, shoes
@@ -84,7 +93,7 @@ npm run build      # production build in dist/
 npm run preview    # serve dist/
 ```
 
-Debug: `?level=<id>` forces round 1 (`jellyjog`, `gears`, `bubble`, `whirligig`, `starscramble`, `meltdown`, `crownclimb`).
+Debug (dev server only): `?level=<id>` forces round 1 (ids are the keys in `src/levels/index.js`), `?autoplay=1&speed=4` lets a bot play the whole show.
 
 ### Uploading to CrazyGames
 

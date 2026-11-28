@@ -86,6 +86,30 @@ export function M(key) {
       case 'radialYellow': m = plastic('#ffffff', { map: T.radialTexture(['#ffd23f', '#ff8a3d'], 16) }); break;
       case 'radialPurple': m = plastic('#ffffff', { map: T.radialTexture(['#9b6bff', '#ffd1f0'], 12) }); break;
       case 'radialRainbow': m = plastic('#ffffff', { map: T.radialTexture(['#ff5fa2', '#ffd23f', '#8be04e', '#3fd0ff', '#9b6bff'], 20) }); break;
+      // ---- themed surfaces ----
+      case 'tileIce': m = plastic('#ffffff', { map: T.iceTexture(), roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3 }); break;
+      case 'snow': m = new THREE.MeshStandardMaterial({ color: '#dde8f6', map: T.snowTexture(), normalMap: T.snowNormal(), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.75, emissive: '#9fc8ff', emissiveIntensity: 0.03 }); break;
+      case 'iceBlock': m = new THREE.MeshPhysicalMaterial({ color: '#bfeaff', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.82, envMapIntensity: 1.5, emissive: '#3fa8ff', emissiveIntensity: 0.12 }); break;
+      case 'tileNeonPink': { const tx = T.neonTileTexture('#ff3df0'); m = plastic('#ffffff', { map: tx, roughness: 0.25, clearcoat: 1, emissive: '#ffffff', emissiveIntensity: 1.1 }); m.emissiveMap = tx; break; }
+      case 'tileNeonCyan': { const tx = T.neonTileTexture('#2ff0ff'); m = plastic('#ffffff', { map: tx, roughness: 0.25, clearcoat: 1, emissive: '#ffffff', emissiveIntensity: 1.1 }); m.emissiveMap = tx; break; }
+      case 'tileNeonLime': { const tx = T.neonTileTexture('#9dff3d'); m = plastic('#ffffff', { map: tx, roughness: 0.25, clearcoat: 1, emissive: '#ffffff', emissiveIntensity: 1.1 }); m.emissiveMap = tx; break; }
+      case 'neonDark': m = plastic('#1a1238', { roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }); break;
+      case 'neonPink': m = new THREE.MeshStandardMaterial({ color: '#ffd0f8', emissive: '#ff2ee6', emissiveIntensity: 2.4, roughness: 0.3 }); break;
+      case 'neonCyan': m = new THREE.MeshStandardMaterial({ color: '#d0fbff', emissive: '#1fe8ff', emissiveIntensity: 2.4, roughness: 0.3 }); break;
+      case 'neonLime': m = new THREE.MeshStandardMaterial({ color: '#e6ffd0', emissive: '#8dff2e', emissiveIntensity: 2.2, roughness: 0.3 }); break;
+      case 'neonYellow': m = new THREE.MeshStandardMaterial({ color: '#fff6d0', emissive: '#ffd21e', emissiveIntensity: 2.2, roughness: 0.3 }); break;
+      case 'basalt': { m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: T.basaltTexture(), normalMap: T.rockNormal(), normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.85, emissive: '#ffffff', emissiveIntensity: 1.6 }); m.emissiveMap = T.lavaCrackTexture(); break; }
+      case 'basaltPlain': m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: T.basaltTexture(), normalMap: T.rockNormal(), normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.9 }); break;
+      case 'lavaGlow': m = new THREE.MeshStandardMaterial({ color: '#ffb070', emissive: '#ff5a00', emissiveIntensity: 2.6, roughness: 0.4 }); break;
+      case 'fire': m = new THREE.MeshStandardMaterial({ color: '#fff0b0', emissive: '#ff8a1a', emissiveIntensity: 3.2, roughness: 0.3 }); break;
+      case 'planks': m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: T.planksTexture(), roughness: 0.7 }); break;
+      case 'sand': m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: T.sandTexture(), roughness: 0.95 }); break;
+      case 'leaf': m = plastic('#3fbf4a', { roughness: 0.35, clearcoat: 0.6 }); break;
+      case 'leafDark': m = plastic('#1f8a3a', { roughness: 0.4, clearcoat: 0.4 }); break;
+      case 'bark': m = new THREE.MeshStandardMaterial({ color: '#7a4a2a', map: T.woodTexture(), roughness: 0.85 }); break;
+      case 'metalPanel': m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: T.metalPanelTexture(), roughness: 0.35, metalness: 0.7, clearcoat: 0.4 }); break;
+      case 'coconut': m = new THREE.MeshStandardMaterial({ color: '#6b4426', map: T.woodTexture(), roughness: 0.9 }); break;
+      case 'snowball': m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: T.snowTexture(), normalMap: T.snowNormal(), roughness: 0.85, emissive: '#d8ecff', emissiveIntensity: 0.15 }); break;
       case 'bouncePad': m = new THREE.MeshPhysicalMaterial({ color: '#7dffcf', emissive: '#1fd08a', emissiveIntensity: 0.6, roughness: 0.25, clearcoat: 1 }); break;
       case 'shadow': m = new THREE.MeshBasicMaterial({ color: '#2a1a4a', transparent: true, opacity: 0.35, depthWrite: false, map: T.softCircleTexture() }); break;
       default:

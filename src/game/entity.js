@@ -235,9 +235,12 @@ export class Entity {
     const hv = Math.hypot(this.vel.x, this.vel.z);
     if (hv > 32) { this.vel.x *= 32 / hv; this.vel.z *= 32 / hv; }
     if (this.vel.y > 30) this.vel.y = 30;
-    // gravity
-    this.vel.y -= PHYS.gravity * dt;
+    // gravity (zones can scale it: low gravity, tractor beams)
+    const gm = this.gravMul ?? 1;
+    this.vel.y -= PHYS.gravity * gm * dt;
     if (this.vel.y < -36) this.vel.y = -36;
+    this.lastGravMul = gm;
+    this.gravMul = 1;
     this.lastVy = this.vel.y;
 
     // integrate

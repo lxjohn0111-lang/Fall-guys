@@ -97,7 +97,7 @@ export class Show {
     if (this.firstShow && save.firstPlay) r1 = 'jellyjog';
     const dbg = import.meta.env.DEV ? new URLSearchParams(location.search).get('level') : null;
     if (dbg && LEVELS[dbg]) r1 = dbg;
-    const r2Pool = races.filter((x) => x !== r1).concat(['starscramble']);
+    const r2Pool = races.filter((x) => x !== r1).concat(['starscramble', 'spotlight']);
     const r2 = pick(r2Pool);
     const r3 = mids.find((x) => x !== r2) || mids[0];
     // finals rotate so players see all of them

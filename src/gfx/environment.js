@@ -5,12 +5,21 @@ import { M } from './materials.js';
 import { slimeNormal, textTexture } from './textures.js';
 import { rng } from '../core/utils.js';
 
+const _up = new THREE.Vector3(0, 1, 0);
+
 export const THEMES = {
   day: { top: '#2a7dff', mid: '#8fd6ff', horizon: '#ffe3f4', sun: '#fff1d6', sunI: 2.7, sky: '#bfe6ff', ground: '#e8a8d0', hemiI: 0.75, fog: '#ffd6ee', slime: '#f23d9a', slimeDeep: '#8a0f52', exposure: 0.95, sunDir: [0.45, 0.8, -0.35] },
   sunset: { top: '#4b35c9', mid: '#ff8fb8', horizon: '#ffcf7a', sun: '#ffc48a', sunI: 2.5, sky: '#ffbcdc', ground: '#7a5bef', hemiI: 0.75, fog: '#ffb8a0', slime: '#8040f0', slimeDeep: '#2a0a6a', exposure: 0.98, sunDir: [-0.6, 0.45, -0.5] },
   pastel: { top: '#6fbaff', mid: '#c4e8ff', horizon: '#fff2c8', sun: '#fff6e0', sunI: 2.6, sky: '#d0ecff', ground: '#f0c0dc', hemiI: 0.78, fog: '#ffeedd', slime: '#1fb4f0', slimeDeep: '#064a8a', exposure: 0.94, sunDir: [0.3, 0.85, 0.4] },
   twilight: { top: '#140f4a', mid: '#5b3bc9', horizon: '#ff8fd0', sun: '#ffd0f0', sunI: 2.0, sky: '#8f7bff', ground: '#ff7ab6', hemiI: 0.95, fog: '#a070e0', slime: '#20d8a8', slimeDeep: '#064a4a', exposure: 1.05, sunDir: [0.5, 0.6, 0.5], stars: true },
   golden: { top: '#3570ff', mid: '#ffb06b', horizon: '#fff0b0', sun: '#ffd79a', sunI: 2.7, sky: '#ffdcae', ground: '#b080f0', hemiI: 0.78, fog: '#ffd4a8', slime: '#f05a2d', slimeDeep: '#7a1008', exposure: 0.97, sunDir: [-0.4, 0.55, 0.6] },
+  ice: { top: '#5aa8ff', mid: '#bfe6ff', horizon: '#f2fbff', sun: '#f4fbff', sunI: 2.5, sky: '#d8f0ff', ground: '#a8c8f0', hemiI: 0.95, fog: '#e6f6ff', slime: '#7fd4ff', slimeDeep: '#1a5a8a', exposure: 0.95, sunDir: [0.4, 0.55, -0.5], decor: 'ice', particles: 'snow', cloudCol: '#ffffff' },
+  neon: { top: '#05031a', mid: '#1e0a4a', horizon: '#9a2ad0', sun: '#b07aff', sunI: 1.1, sky: '#6a4bff', ground: '#ff3df0', hemiI: 0.9, fog: '#1a0838', slime: '#12063a', slimeDeep: '#030110', seaGlow: '#6a1aa0', seaGlowI: 0.18, exposure: 1.1, sunDir: [0.3, 0.7, 0.4], stars: true, decor: 'neon', particles: 'motes', clouds: false, balloons: false },
+  lava: { top: '#2a0a12', mid: '#a8321a', horizon: '#ff9a3a', sun: '#ffb070', sunI: 2.2, sky: '#ff9a6a', ground: '#5a1a1a', hemiI: 0.75, fog: '#7a2a1a', slime: '#ff5a10', slimeDeep: '#a01800', seaGlow: '#ff4a00', seaGlowI: 1.1, exposure: 1.0, sunDir: [-0.5, 0.5, 0.4], decor: 'lava', particles: 'embers', cloudCol: '#5a4048', balloons: false },
+  jungle: { top: '#2a9aff', mid: '#9ff0d8', horizon: '#fff6c0', sun: '#fff2c8', sunI: 2.8, sky: '#c8f0ff', ground: '#6ac86a', hemiI: 0.8, fog: '#d6f5e0', slime: '#1fd0c0', slimeDeep: '#06604a', exposure: 0.96, sunDir: [0.5, 0.75, 0.3], decor: 'jungle', particles: 'fireflies' },
+  space: { top: '#020208', mid: '#120a38', horizon: '#5a2ab0', sun: '#d8d0ff', sunI: 2.0, sky: '#8a7aff', ground: '#3a1a6a', hemiI: 0.85, fog: '#140a30', slime: '#3a1a8a', slimeDeep: '#05020f', seaGlow: '#7a4aff', seaGlowI: 0.45, exposure: 1.08, sunDir: [0.6, 0.5, -0.3], stars: true, decor: 'space', particles: 'dust', clouds: false, balloons: false },
+  carnival: { top: '#0c0a3a', mid: '#3a2a8a', horizon: '#ff8a5a', sun: '#ffd0a0', sunI: 1.6, sky: '#8a7aff', ground: '#ff8a5a', hemiI: 0.95, fog: '#3a2a6a', slime: '#ff5fa2', slimeDeep: '#5a0a3a', seaGlow: '#ff3d8b', seaGlowI: 0.2, exposure: 1.08, sunDir: [-0.4, 0.6, 0.5], stars: true, decor: 'carnival', particles: 'motes', cloudCol: '#8a80c0' },
+  lagoon: { top: '#1a8aff', mid: '#8fe8ff', horizon: '#e8fff6', sun: '#fff8e0', sunI: 2.7, sky: '#c0f0ff', ground: '#7ad0a0', hemiI: 0.82, fog: '#d0f6f0', slime: '#18c8b8', slimeDeep: '#045a5a', exposure: 0.95, sunDir: [0.3, 0.8, -0.4], decor: 'jungle', particles: 'fireflies' },
 };
 
 const SkyShader = {
@@ -270,6 +279,40 @@ export class Environment {
     else this._pendingDeep = th.slimeDeep;
     this.bubbles.material.color.set(th.slime).lerp(new THREE.Color('#ffffff'), 0.35);
     if (this.renderer) this.renderer.toneMappingExposure = th.exposure;
+    this.seaMat.emissive.set(th.seaGlow || '#000000');
+    this.seaMat.emissiveIntensity = th.seaGlowI || 0;
+    this.clouds.visible = th.clouds !== false;
+    M('cloud').color.set(th.cloudCol || '#ffffff');
+    M('cloud').emissive.set(th.cloudCol ? new THREE.Color(th.cloudCol).multiplyScalar(0.5) : '#d7d2ff');
+    const bal = th.balloons !== false;
+    this.balloons.visible = bal; this.hotAir.visible = bal; this.blimp.visible = th.decor !== 'space';
+    this.setDecor(th.decor || 'candy');
+    this.setParticles(th.particles || null);
+  }
+
+  setDecor(kind) {
+    if (!this.decor) this.decor = { candy: this.islands };
+    if (!this.decor[kind]) { this.decor[kind] = buildDecor(kind); this.root.add(this.decor[kind]); }
+    for (const k of Object.keys(this.decor)) this.decor[k].visible = k === kind;
+    this.decorKind = kind;
+    if (this.center) this.decor[kind].position.set(this.center.x, 0, this.center.z);
+  }
+
+  setParticles(kind) {
+    this.partKind = kind;
+    if (!this.parts) {
+      const N = 420;
+      const geo = new THREE.IcosahedronGeometry(1, 0);
+      this.partMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.6, roughness: 0.8 });
+      this.parts = new THREE.InstancedMesh(geo, this.partMat, N);
+      this.parts.frustumCulled = false;
+      this.partData = [];
+      for (let i = 0; i < N; i++) this.partData.push({ x: (Math.random() - 0.5) * 80, y: Math.random() * 30, z: (Math.random() - 0.5) * 80, s: Math.random(), ph: Math.random() * 10 });
+      this.root.add(this.parts);
+    }
+    this.parts.visible = !!kind;
+    const look = { snow: ['#ffffff', '#dff2ff', 0.5], embers: ['#ffb060', '#ff5a00', 2.4], fireflies: ['#f0ffb0', '#c8ff3a', 2.2], dust: ['#c8b8ff', '#8a6aff', 1.2], motes: ['#ffd0f8', '#ff3df0', 2.0] }[kind] || ['#ffffff', '#ffffff', 0];
+    this.partMat.color.set(look[0]); this.partMat.emissive.set(look[1]); this.partMat.emissiveIntensity = look[2];
   }
 
   // position decorations around the play area
@@ -277,6 +320,7 @@ export class Environment {
     this.center.copy(center);
     this.clouds.position.set(center.x, 0, center.z);
     this.islands.position.set(center.x, 0, center.z);
+    if (this.decor) for (const k of Object.keys(this.decor)) this.decor[k].position.set(center.x, 0, center.z);
     this.hotAir.position.set(center.x, 0, center.z);
     this.sea.position.set(center.x, seaY, center.z);
     this.seaY = seaY;
@@ -322,6 +366,29 @@ export class Environment {
       this.bubbles.setMatrixAt(i, m);
     }
     this.bubbles.instanceMatrix.needsUpdate = true;
+    // ambient particles around the focus
+    if (this.parts && this.parts.visible) {
+      const fx = f.x, fy = f.y, fz = f.z;
+      const kind = this.partKind;
+      for (let i = 0; i < this.partData.length; i++) {
+        const d = this.partData[i];
+        if (kind === 'snow') { d.y -= dt * (1.2 + d.s); d.x += Math.sin(t * 0.7 + d.ph) * dt * 0.8; }
+        else if (kind === 'embers') { d.y += dt * (1.5 + d.s * 2); d.x += Math.sin(t * 1.3 + d.ph) * dt * 0.6; }
+        else if (kind === 'fireflies') { d.x += Math.sin(t * 0.9 + d.ph) * dt * 0.9; d.z += Math.cos(t * 0.7 + d.ph * 2) * dt * 0.9; d.y += Math.sin(t * 1.7 + d.ph) * dt * 0.4; }
+        else { d.y += dt * 0.25 * (d.s - 0.4); d.x += Math.sin(t * 0.3 + d.ph) * dt * 0.3; }
+        if (d.y < -4) d.y += 34; if (d.y > 30) d.y -= 34;
+        if (d.x < -40) d.x += 80; if (d.x > 40) d.x -= 80; if (d.z < -40) d.z += 80; if (d.z > 40) d.z -= 80;
+        const tw = kind === 'fireflies' || kind === 'motes' ? 0.5 + 0.5 * Math.sin(t * 3 + d.ph * 5) : 1;
+        const sc = (kind === 'snow' ? 0.06 + d.s * 0.07 : kind === 'embers' ? 0.05 + d.s * 0.05 : 0.05 + d.s * 0.06) * tw;
+        p.set(fx + d.x, fy - 4 + d.y, fz + d.z);
+        s.setScalar(sc);
+        q.setFromAxisAngle(_up, t + d.ph);
+        m.compose(p, q, s);
+        this.parts.setMatrixAt(i, m);
+      }
+      this.parts.instanceMatrix.needsUpdate = true;
+    }
+
     // blimp orbit
     const ba = t * 0.02;
     this.blimp.position.set(this.center.x + Math.cos(ba) * 170, 55, this.center.z + Math.sin(ba) * 170);
@@ -335,4 +402,139 @@ export class Environment {
       if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     }
   }
+}
+
+
+// ---------- Themed decoration sets (distant islands & sky props) ----------
+function ringPos(R, i, n, minD = 190, span = 150) {
+  const ang = (i / n) * Math.PI * 2 + R() * 0.25;
+  const dist = minD + R() * span;
+  return [Math.cos(ang) * dist, Math.sin(ang) * dist];
+}
+function rockGeo(seed = 1) {
+  const g = new THREE.ConeGeometry(1, 1, 9, 4);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + Math.sin(x * 7 + y * 3 + seed) * 0.12 + Math.cos(z * 5 - y * 4) * 0.1;
+    p.setXYZ(i, x * k, y, z * k);
+  }
+  g.computeVertexNormals(); g.rotateX(Math.PI);
+  return g;
+}
+function asteroidGeo(seed) {
+  const g = new THREE.IcosahedronGeometry(1, 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + Math.sin(x * 4 + seed) * 0.18 + Math.cos(y * 5 + z * 3 + seed) * 0.14;
+    p.setXYZ(i, x * k, y * k * 0.85, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+export function buildDecor(kind) {
+  const R = rng(kind.length * 977 + 13);
+  const b = new Builder();
+  if (kind === 'ice') {
+    const rg = rockGeo(2);
+    for (let i = 0; i < 16; i++) {
+      const [x, z] = ringPos(R, i, 16); const y = -6 + R() * 28; const s = 7 + R() * 9;
+      b.add(rg, 'rock', [x, y - s * 0.75, z], [0, R() * 6, 0], [s, s * 1.5, s], { uvScale: 0.08 });
+      b.cyl(s * 1.02, s * 0.96, s * 0.25, 'snow', [x, y, z], null, 18, { uvScale: 0.12 });
+      for (let k = 0; k < 5; k++) {
+        const a = R() * 6.28, rr = R() * s * 0.7, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, py = y + s * 0.12, ss = s * 0.12 * (0.7 + R() * 0.6);
+        if (k % 3 === 0) { // ice crystal cluster
+          for (let q = 0; q < 3; q++) b.add(new THREE.OctahedronGeometry(1, 0), 'iceBlock', [px + q * ss * 0.6, py + ss * 1.6, pz], [R() * 0.4, R() * 3, R() * 0.4], [ss * 0.5, ss * 2.2, ss * 0.5]);
+        } else if (k % 3 === 1) { // pine tree with snow
+          b.cyl(ss * 0.15, ss * 0.2, ss * 1.2, 'bark', [px, py + ss * 0.6, pz], null, 8);
+          for (let q = 0; q < 3; q++) { b.cone(ss * (1.1 - q * 0.28), ss * 1.3, 'leafDark', [px, py + ss * (1.4 + q * 0.75), pz], null, 10); b.cone(ss * (0.55 - q * 0.14), ss * 0.5, 'snow', [px, py + ss * (1.85 + q * 0.75), pz], null, 10); }
+        } else { // igloo
+          b.add(new THREE.SphereGeometry(ss * 1.3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 'snow', [px, py, pz]);
+          b.cyl(ss * 0.5, ss * 0.5, ss * 0.9, 'snow', [px + ss * 1.2, py + ss * 0.35, pz], [0, 0, Math.PI / 2], 12);
+        }
+      }
+    }
+  } else if (kind === 'lava') {
+    const rg = rockGeo(5);
+    for (let i = 0; i < 14; i++) {
+      const [x, z] = ringPos(R, i, 14); const y = -8 + R() * 24; const s = 8 + R() * 10;
+      b.add(rg, 'basaltPlain', [x, y - s * 0.75, z], [0, R() * 6, 0], [s, s * 1.5, s], { uvScale: 0.08 });
+      b.cyl(s * 1.02, s * 0.96, s * 0.22, 'basalt', [x, y, z], null, 18, { uvScale: 0.1 });
+      if (i % 2 === 0) { // volcano
+        b.cyl(s * 0.18, s * 0.7, s * 0.9, 'basaltPlain', [x, y + s * 0.55, z], null, 18, { uvScale: 0.1 });
+        b.cyl(s * 0.17, s * 0.17, 0.3, 'lavaGlow', [x, y + s * 1.0, z], null, 14);
+        b.sphere(s * 0.35, 'cloud', [x, y + s * 1.4, z], [1, 0.7, 1], 10);
+        b.sphere(s * 0.45, 'cloud', [x + s * 0.2, y + s * 1.9, z], [1, 0.7, 1], 10);
+      }
+      b.cyl(s * 0.08, s * 0.14, s * 2.4, 'lavaGlow', [x + s * 0.85, y - s * 1.1, z], null, 8);
+      for (let k = 0; k < 4; k++) { const a = R() * 6.28; b.cone(s * 0.08, s * 0.5, 'basaltPlain', [x + Math.cos(a) * s * 0.6, y + s * 0.3, z + Math.sin(a) * s * 0.6], [R() * 0.4, 0, R() * 0.4], 6); }
+    }
+  } else if (kind === 'jungle') {
+    const rg = rockGeo(3);
+    for (let i = 0; i < 16; i++) {
+      const [x, z] = ringPos(R, i, 16); const y = -6 + R() * 26; const s = 7 + R() * 10;
+      b.add(rg, 'rock', [x, y - s * 0.75, z], [0, R() * 6, 0], [s, s * 1.5, s], { uvScale: 0.08 });
+      b.cyl(s * 1.02, s * 0.96, s * 0.25, 'grass', [x, y, z], null, 18, { uvScale: 0.12 });
+      for (let k = 0; k < 4; k++) {
+        const a = R() * 6.28, rr = R() * s * 0.65, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, py = y + s * 0.12, ss = s * 0.14 * (0.8 + R() * 0.5);
+        // palm tree: curved trunk segments + fronds
+        let tx = px, ty = py; const lean = R() * 6.28;
+        for (let q = 0; q < 5; q++) { b.cyl(ss * 0.16, ss * 0.2, ss * 1.1, 'bark', [tx, ty + ss * 0.5, pz + Math.sin(lean) * q * ss * 0.12], [0, 0, Math.cos(lean) * 0.12 * q], 8); ty += ss * 1.0; tx += Math.cos(lean) * ss * 0.12; }
+        for (let q = 0; q < 6; q++) { const fa = q / 6 * 6.28; b.sphere(ss * 0.9, q % 2 ? 'leaf' : 'leafDark', [tx + Math.cos(fa) * ss * 0.8, ty + ss * 0.1, pz + Math.sin(lean) * 0.6 * ss + Math.sin(fa) * ss * 0.8], [1.4, 0.15, 0.45], 10); }
+        b.sphere(ss * 0.18, 'coconut', [tx, ty - ss * 0.1, pz], 1, 8);
+      }
+      // giant flower
+      const fa = R() * 6.28, fx = x + Math.cos(fa) * s * 0.4, fz = z + Math.sin(fa) * s * 0.4;
+      for (let q = 0; q < 5; q++) { const pa = q / 5 * 6.28; b.sphere(s * 0.12, 'pink', [fx + Math.cos(pa) * s * 0.12, y + s * 0.22, fz + Math.sin(pa) * s * 0.12], [1.3, 0.3, 0.7], 10); }
+      b.sphere(s * 0.07, 'yellow', [fx, y + s * 0.26, fz], 1, 10);
+      if (i % 3 === 0) b.cyl(s * 0.15, s * 0.25, s * 3, 'sky', [x + s * 0.8, y - s * 1.4, z], null, 10);
+    }
+  } else if (kind === 'space') {
+    for (let i = 0; i < 40; i++) {
+      const [x, z] = ringPos(R, i, 40, 150, 260); const y = -30 + R() * 110; const s = 3 + R() * 12;
+      b.add(asteroidGeo(i), i % 4 ? 'basaltPlain' : 'rock', [x, y, z], [R() * 3, R() * 3, R() * 3], [s, s, s]);
+      if (i % 5 === 0) for (let k = 0; k < 3; k++) b.add(new THREE.OctahedronGeometry(1, 0), 'neonCyan', [x + (R() - 0.5) * s, y + s * 0.8, z + (R() - 0.5) * s], [R(), R(), R()], s * 0.18);
+    }
+    // ringed planets far away
+    const planets = [[260, 120, -380, 60, 'purple'], [-420, 60, 200, 85, 'orange'], [300, -40, 420, 40, 'cyan']];
+    for (const [x, y, z, r, mat] of planets) {
+      b.sphere(r, mat, [x, y, z], 1, 32, { shadow: false });
+      b.torus(r * 1.6, r * 0.12, 'lilac', [x, y, z], [Math.PI / 2 - 0.4, 0.2, 0], 64, 4, Math.PI * 2, { shadow: false });
+    }
+  } else if (kind === 'neon') {
+    const mats = ['neonPink', 'neonCyan', 'neonLime', 'neonYellow'];
+    for (let i = 0; i < 46; i++) {
+      const [x, z] = ringPos(R, i, 46, 120, 260); const y = -10 + R() * 80; const s = 4 + R() * 9;
+      const kindN = i % 4;
+      if (kindN === 0) b.torus(s, s * 0.08, mats[i % 4], [x, y, z], [R() * 3, R() * 3, 0], 40, 6);
+      else if (kindN === 1) b.box(s, s, s, 'neonDark', [x, y, z], [R() * 3, R() * 3, R()], s * 0.1);
+      else if (kindN === 2) b.add(new THREE.OctahedronGeometry(1, 0), mats[(i + 1) % 4], [x, y, z], [R(), R(), R()], s * 0.7);
+      else { b.cyl(s * 0.12, s * 0.12, s * 8, mats[(i + 2) % 4], [x, y - s * 2, z], null, 8); }
+      if (kindN === 1) for (const e of [-1, 1]) b.box(s * 1.02, s * 0.06, s * 0.06, mats[i % 4], [x, y + e * s * 0.5, z], [0, 0, 0], 0.01);
+    }
+  } else if (kind === 'carnival') {
+    const rg = rockGeo(4);
+    for (let i = 0; i < 14; i++) {
+      const [x, z] = ringPos(R, i, 14); const y = -6 + R() * 22; const s = 8 + R() * 9;
+      b.add(rg, 'rock', [x, y - s * 0.75, z], [0, R() * 6, 0], [s, s * 1.5, s], { uvScale: 0.08 });
+      b.cyl(s * 1.02, s * 0.96, s * 0.25, 'grass', [x, y, z], null, 18, { uvScale: 0.12 });
+      if (i % 3 === 0) { // ferris wheel silhouette with lights
+        const fx = x, fy = y + s * 1.1, fz = z;
+        b.torus(s * 0.8, s * 0.04, 'white', [fx, fy, fz], [0, R() * 3, 0], 48, 6);
+        for (let q = 0; q < 12; q++) { const a = q / 12 * 6.28; b.sphere(s * 0.06, q % 2 ? 'bulbPink' : 'bulb', [fx + Math.cos(a) * s * 0.8, fy + Math.sin(a) * s * 0.8, fz], 1, 8); }
+        b.cyl(s * 0.05, s * 0.05, s * 1.1, 'white', [fx, fy - s * 0.55, fz], [0, 0, 0.35], 8);
+        b.cyl(s * 0.05, s * 0.05, s * 1.1, 'white', [fx, fy - s * 0.55, fz], [0, 0, -0.35], 8);
+      } else { // striped tents
+        for (let q = 0; q < 2; q++) {
+          const a = R() * 6.28, px = x + Math.cos(a) * s * 0.4, pz = z + Math.sin(a) * s * 0.4, ts = s * 0.25;
+          b.cyl(ts, ts, ts * 1.2, q ? 'stripeVPink' : 'stripeVCyan', [px, y + ts * 0.8, pz], null, 16);
+          b.cone(ts * 1.2, ts * 1.2, q ? 'pink' : 'cyan', [px, y + ts * 2.0, pz], null, 16);
+          b.sphere(ts * 0.12, 'bulb', [px, y + ts * 2.7, pz], 1, 8);
+        }
+      }
+    }
+  }
+  return b.build('decor_' + kind, { castShadow: false });
 }

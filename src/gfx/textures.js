@@ -317,3 +317,143 @@ export function shade(hex, amt) {
   c.setHSL(hsl.h, hsl.s, Math.min(1, Math.max(0, hsl.l + amt)));
   return '#' + c.getHexString();
 }
+
+// ---------- Themed surfaces ----------
+export function iceTexture() {
+  return cached('ice', () => {
+    const S = 512; const c = canvas(S, S); const x = c.getContext('2d');
+    const img = x.createImageData(S, S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const n = fbm(i / S * 6, j / S * 6, 6, 4);
+      const k = (j * S + i) * 4;
+      img.data[k] = 190 + n * 50; img.data[k + 1] = 228 + n * 25; img.data[k + 2] = 250; img.data[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    x.strokeStyle = 'rgba(255,255,255,0.75)'; x.lineWidth = 2;
+    for (let i = 0; i < 26; i++) {
+      x.beginPath(); let px = Math.random() * S, py = Math.random() * S; x.moveTo(px, py);
+      for (let k = 0; k < 5; k++) { px += (Math.random() - 0.5) * 90; py += (Math.random() - 0.5) * 90; x.lineTo(px, py); }
+      x.stroke();
+    }
+    x.fillStyle = 'rgba(255,255,255,0.5)';
+    for (let i = 0; i < 300; i++) x.fillRect(Math.random() * S, Math.random() * S, 2, 2);
+    return toTex(c);
+  });
+}
+
+export function snowTexture() {
+  return cached('snow', () => {
+    const S = 256; const c = canvas(S, S); const x = c.getContext('2d');
+    const img = x.createImageData(S, S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const n = fbm(i / S * 8, j / S * 8, 8, 3);
+      const k = (j * S + i) * 4;
+      const v = 232 + n * 22;
+      img.data[k] = v; img.data[k + 1] = v + 2; img.data[k + 2] = 255; img.data[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    return toTex(c);
+  });
+}
+
+export function snowNormal() {
+  return cached('snowN', () => normalFromHeight(256, (u, v) => fbm(u * 10, v * 10, 10, 4), 3));
+}
+
+// dark tile with glowing grid lines (also used as emissive map)
+export function neonTileTexture(line = '#ff3df0', base = '#16102e') {
+  return cached(`neon${line}${base}`, () => {
+    const S = 256; const c = canvas(S, S); const x = c.getContext('2d');
+    x.fillStyle = base; x.fillRect(0, 0, S, S);
+    const g = x.createLinearGradient(0, 0, S, S);
+    g.addColorStop(0, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.1)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    x.strokeStyle = line; x.lineWidth = 6; x.shadowColor = line; x.shadowBlur = 14;
+    x.strokeRect(6, 6, S - 12, S - 12);
+    x.lineWidth = 2; x.strokeRect(22, 22, S - 44, S - 44);
+    return toTex(c);
+  });
+}
+
+export function basaltTexture() {
+  return cached('basalt', () => {
+    const S = 512; const c = canvas(S, S); const x = c.getContext('2d');
+    const img = x.createImageData(S, S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const n = fbm(i / S * 10, j / S * 10, 10, 4);
+      const k = (j * S + i) * 4;
+      const v = 38 + n * 40;
+      img.data[k] = v + 6; img.data[k + 1] = v; img.data[k + 2] = v + 4; img.data[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    return toTex(c);
+  });
+}
+
+// glowing lava cracks (emissive map for basalt)
+export function lavaCrackTexture() {
+  return cached('lavacrack', () => {
+    const S = 512; const c = canvas(S, S); const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
+    x.strokeStyle = '#ff7a1a'; x.lineCap = 'round'; x.shadowColor = '#ff5a00'; x.shadowBlur = 10;
+    for (let i = 0; i < 18; i++) {
+      x.lineWidth = 2 + Math.random() * 4;
+      x.beginPath(); let px = Math.random() * S, py = Math.random() * S; x.moveTo(px, py);
+      for (let k = 0; k < 6; k++) { px += (Math.random() - 0.5) * 120; py += (Math.random() - 0.5) * 120; x.lineTo(px, py); }
+      x.stroke();
+    }
+    return toTex(c);
+  });
+}
+
+export function planksTexture() {
+  return cached('planks', () => {
+    const S = 512; const c = canvas(S, S); const x = c.getContext('2d');
+    const n = 6, h = S / n;
+    for (let r = 0; r < n; r++) {
+      const base = ['#b9783f', '#a86a34', '#c48649'][r % 3];
+      x.fillStyle = base; x.fillRect(0, r * h, S, h);
+      for (let k = 0; k < 40; k++) { x.fillStyle = `rgba(80,40,10,${Math.random() * 0.15})`; x.fillRect(0, r * h + Math.random() * h, S, 1 + Math.random() * 2); }
+      x.fillStyle = 'rgba(50,25,5,0.6)'; x.fillRect(0, r * h, S, 4);
+      const off = (r * 173) % S;
+      x.fillRect(off, r * h, 4, h);
+      x.fillStyle = '#5a5a66';
+      x.beginPath(); x.arc(off + 14, r * h + 14, 4, 0, 7); x.arc(off + 14, r * h + h - 14, 4, 0, 7); x.fill();
+    }
+    grain(x, S, S, 10);
+    return toTex(c);
+  });
+}
+
+export function sandTexture() {
+  return cached('sand', () => {
+    const S = 256; const c = canvas(S, S); const x = c.getContext('2d');
+    const img = x.createImageData(S, S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const n = fbm(i / S * 12, j / S * 12, 12, 3) + Math.sin((i + j * 0.3) / 9) * 0.05;
+      const k = (j * S + i) * 4;
+      img.data[k] = 238 + n * 15; img.data[k + 1] = 208 + n * 18; img.data[k + 2] = 150 + n * 20; img.data[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    grain(x, S, S, 14);
+    return toTex(c);
+  });
+}
+
+export function metalPanelTexture() {
+  return cached('metalpanel', () => {
+    const S = 512; const c = canvas(S, S); const x = c.getContext('2d');
+    x.fillStyle = '#9aa6bd'; x.fillRect(0, 0, S, S);
+    const n = 2, w = S / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const g = x.createLinearGradient(i * w, j * w, i * w + w, j * w + w);
+      g.addColorStop(0, '#c7d0e0'); g.addColorStop(1, '#8e9ab2');
+      x.fillStyle = g; x.fillRect(i * w + 4, j * w + 4, w - 8, w - 8);
+      x.fillStyle = '#5d6780';
+      for (const [a, b] of [[14, 14], [w - 14, 14], [14, w - 14], [w - 14, w - 14]]) { x.beginPath(); x.arc(i * w + a, j * w + b, 6, 0, 7); x.fill(); }
+    }
+    x.fillStyle = '#3fd0ff'; x.fillRect(0, S / 2 - 3, S, 6); x.fillRect(S / 2 - 3, 0, 6, S);
+    grain(x, S, S, 8);
+    return toTex(c);
+  });
+}

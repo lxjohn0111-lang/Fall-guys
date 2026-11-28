@@ -12,11 +12,11 @@ let gid = 0;
 const TOPS = ['tilePink', 'tileYellow', 'tileBlue', 'tileMint', 'tilePurple', 'tileOrange', 'tileWhite'];
 
 export function course(L, opts = {}) {
-  return { L, z: 14, y: opts.y || 0, nodes: [], cps: [], side: opts.side || 'stripePY', under: opts.under || 'purple', k: 0, diff: opts.diff ?? 1, ents: opts.ents || (() => []) };
+  return { L, z: 14, y: opts.y || 0, nodes: [], cps: [], side: opts.side || 'stripePY', under: opts.under || 'purple', k: 0, diff: opts.diff ?? 1, ents: opts.ents || (() => []), tops: opts.tops || null, bulb: opts.bulb || 'bulb' };
 }
-const top = (c) => TOPS[(c.k++) % TOPS.length];
-const node = (c, x, y, z, w, extra = {}) => c.nodes.push({ p: V(x, y, z), w, ...extra });
-const cp = (c, z, y, w, at) => c.cps.push({ z, pos: V(0, y + 0.6, at ?? z + 1.5), w });
+export const top = (c) => { const t = c.tops || TOPS; return t[(c.k++) % t.length]; };
+export const node = (c, x, y, z, w, extra = {}) => c.nodes.push({ p: V(x, y, z), w, ...extra });
+export const cp = (c, z, y, w, at) => c.cps.push({ z, pos: V(0, y + 0.6, at ?? z + 1.5), w });
 
 // ---- start & finish ----
 export function start(c, gateLabel = true) {
@@ -75,14 +75,14 @@ export function spinners(c, d = 24, w = 26) {
   c.z += d;
 }
 
-export function geysers(c, d = 24, w = 20) {
+export function geysers(c, d = 24, w = 20, colors = ['#ff5fa2', '#3fd0ff', '#8be04e', '#ffd23f']) {
   const L = c.L;
   platform(L, { x: 0, y: c.y, z: c.z + d / 2, w, d, top: top(c), side: c.side, underMat: c.under });
   cp(c, c.z + 0.3, c.y, 6);
   const cols = [-6, -2, 2, 6];
   for (let r = 0; r < 4; r++) for (let i = 0; i < cols.length; i++) {
     if ((r + i) % 2) continue;
-    geyser(L, { x: cols[i] + (r % 2 ? 2 : 0), y: c.y, z: c.z + 3.5 + r * 5.2, period: 3.6 / c.diff, phase: r * 0.9 + i * 0.4, color: ['#ff5fa2', '#3fd0ff', '#8be04e', '#ffd23f'][r] });
+    geyser(L, { x: cols[i] + (r % 2 ? 2 : 0), y: c.y, z: c.z + 3.5 + r * 5.2, period: 3.6 / c.diff, phase: r * 0.9 + i * 0.4, color: colors[r % colors.length] });
   }
   sign(L, 'GEYSER GARDEN', -w / 2 - 0.2, c.y + 2.6, c.z + d / 2, Math.PI / 2, 5);
   node(c, 0, c.y, c.z + 3, 8); node(c, 0, c.y, c.z + 12, 8); node(c, 0, c.y, c.z + d - 1.5, 8);
@@ -248,7 +248,7 @@ export function mushrooms(c) {
 }
 
 // ---- elevation changes ----
-export function conveyorClimb(c, len = 28, rise = 6, balls = true, w = 14) {
+export function conveyorClimb(c, len = 28, rise = 6, balls = true, w = 14, mats = undefined) {
   const L = c.L, Y = c.y;
   const conv = new THREE.Vector3(0, -rise / len, -1).normalize().multiplyScalar(1.5);
   ramp(L, { x: 0, y0: Y, y1: Y + rise, z0: c.z, z1: c.z + len, w, top: 'conveyor', side: 'stripeBW', conveyor: conv });
@@ -257,7 +257,7 @@ export function conveyorClimb(c, len = 28, rise = 6, balls = true, w = 14) {
     L.b.box(0.7, 2.2, len + 1, 'foamPurple', [sx * (w / 2 + 0.35), Y + rise / 2 + 1.0, c.z + len / 2], [sl, 0, 0], 0.3, { uvScale: 0.5 });
     L.world.box({ size: [0.7, 2.2, len + 1], pos: [sx * (w / 2 + 0.35), Y + rise / 2 + 1.0, c.z + len / 2], rot: [sl, 0, 0] });
   }
-  if (balls) ballSpawner(L, { from: V(0, Y + rise + 2.5, c.z + len + 1), dir: V(0, 0, -1), count: 6, interval: 2.1 / c.diff, radius: 1.25, speed: 4, spread: w - 5 });
+  if (balls) ballSpawner(L, { from: V(0, Y + rise + 2.5, c.z + len + 1), dir: V(0, 0, -1), count: 6, interval: 2.1 / c.diff, radius: 1.25, speed: 4, spread: w - 5, mats });
   node(c, 0, Y + rise / 2, c.z + len / 2, w / 2 - 2.5); node(c, 0, Y + rise, c.z + len - 1, w / 2 - 2.5);
   c.z += len; c.y += rise;
 }
