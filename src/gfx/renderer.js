@@ -45,6 +45,8 @@ export class Gfx {
     this.envTex = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
     this.scene.environment = this.envTex;
     this.scene.environmentIntensity = 0.55;
+    // flip the studio environment so glossy floors don't mirror its bright ceiling panels (bloom glare)
+    this.scene.environmentRotation.set(Math.PI, 0, 0);
 
     this.quality = 'high';
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);

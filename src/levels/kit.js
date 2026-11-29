@@ -652,7 +652,10 @@ export function sign(L, text, x, y, z, ry = 0, w = 5, opts = {}) {
   const tex = textTexture(text, { bg: opts.bg || '#7b5cff', border: opts.border || '#ffd23f', font: opts.font || 140 });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.2 }));
   m.position.set(x, y, z); m.rotation.y = ry;
-  L.root.add(m);
+  // readable from both sides (players approach overhead signs from either direction)
+  const back = new THREE.Mesh(m.geometry, m.material);
+  back.position.set(x - Math.sin(ry) * 0.24, y, z - Math.cos(ry) * 0.24); back.rotation.y = ry + Math.PI;
+  L.root.add(m, back);
   const b = L.b;
   b.box(w + 0.3, w / 4 + 0.3, 0.2, 'purple', [x - Math.sin(ry) * 0.12, y, z - Math.cos(ry) * 0.12], [0, ry, 0], 0.08);
   return m;

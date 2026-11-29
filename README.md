@@ -81,7 +81,7 @@ The SDK is loaded in `index.html` (`https://sdk.crazygames.com/crazygames-sdk-v3
 - `ad.requestAd('midgame')` between shows (Play / Play Again; never before the first gameplay; throttled to once per 2 min).
 - `ad.requestAd('rewarded')` for **x2 coins** on the results screen and **extra lucky-wheel spins**.
 - Audio is muted while ads play and follows `game.settings.muteAudio` (+ settings change listener).
-- Progress is saved with the SDK **data module** (`SDK.data.setItem/getItem`) with `localStorage` fallback.
+- On CrazyGames, progress is saved **only** through the SDK **data module** (`SDK.data.setItem/getItem`), flushed every 5 s and on tab hide/close. Off-platform it falls back to `localStorage`.
 - Space/arrow keys don't scroll the page; context menu disabled; game pauses when the tab is hidden.
 
 ## Development
@@ -97,9 +97,19 @@ Debug (dev server only): `?level=<id>` forces round 1 (ids are the keys in `src/
 
 ### Uploading to CrazyGames
 
-1. `npm run build`
-2. Or run `npm run package`, which builds and writes `wobble-royale-crazygames.zip` (with `index.html` at the zip root)
-3. Upload the zip in the CrazyGames Developer Portal as an HTML5 game. All asset paths are relative (`base: './'`).
+Everything for the Developer Portal is in **`crazygames-upload/`**:
+
+| File | What it is |
+|---|---|
+| `wobble-royale-crazygames.zip` | The game build, with `index.html` at the zip root. Upload this as an HTML5 game. |
+| `videos/wobble-royale-landscape-1920x1080.mp4` | Landscape gameplay video: 1920x1080, ~18 s, 30 fps, H.264, no audio |
+| `videos/wobble-royale-portrait-1080x1620.mp4` | Portrait gameplay video: 1080x1620 (2:3), ~18 s, 30 fps, H.264, no audio |
+| `covers/` | Covers at 1920x1080, 800x1200 and 800x800 |
+| `GAME_INFO.md` | Description, short description, controls text, tags and technical notes, ready to paste |
+
+To rebuild the zip after code changes, run `npm run package` and copy `wobble-royale-crazygames.zip` into `crazygames-upload/`. All asset paths are relative (`base: './'`).
+
+The videos and covers are rendered from real gameplay with the deterministic capture tools in `tools/trailer/` (see its README).
 
 ## Project structure
 

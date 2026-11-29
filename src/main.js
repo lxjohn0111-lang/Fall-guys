@@ -1,4 +1,5 @@
 // Wobble Royale - entry point
+import './core/capseed.js';
 import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/700.css';
 import './ui/style.css';
@@ -109,7 +110,34 @@ class App {
     if (G.show) G.show.updateShadows();
   }
 
+  step(dt, now, render = true) {
+    G.time += dt; G.dt = dt;
+    G.input.update();
+    if (CG.adPlaying) { G.input.endFrame(); return; }
+    const t = G.time;
+    if (this.state === 'show' && !G.paused) {
+      G.show.update(dt);
+      G.cam.update(dt, G.input);
+    } else if (this.state === 'lobby') {
+      G.lobby.update(dt);
+    }
+    let focus = G.cam.mode === 'follow' && G.cam.follow ? G.cam.follow.pos : G.cam.mode === 'path' ? G.cam.lookAt : null;
+    if (this.state === 'lobby') focus = new THREE.Vector3(0, 0, 0);
+    G.env.update(dt, t, focus);
+    G.fx.update(dt);
+    G.ui.frame();
+    if (render) {
+      if (this.capture) window.__capRender = true;
+      G.gfx.render(t);
+      if (this.capture) window.__capRender = false;
+    }
+    if (!this.capture) G.gfx.trackFps(dt, now);
+    G.input.endFrame();
+    if (Math.floor(t) !== Math.floor(t - dt) && Math.floor(t) % 5 === 0) G.save.flush();
+  }
+
   loop() {
+    if (import.meta.env.DEV && PARAMS.get('capture')) { import('./core/capture.js').then((m) => m.setupCapture(this, PARAMS)); return; }
     const frame = (now) => {
       requestAnimationFrame(frame);
       let dt = (now - this.last) / 1000;
@@ -117,25 +145,7 @@ class App {
       if (dt > 0.1) dt = 0.1;
       if (dt <= 0) return;
       dt *= this.speed || 1;
-      G.time += dt; G.dt = dt;
-      G.input.update();
-      if (CG.adPlaying) { G.input.endFrame(); return; }
-      const t = G.time;
-      if (this.state === 'show' && !G.paused) {
-        G.show.update(dt);
-        G.cam.update(dt, G.input);
-      } else if (this.state === 'lobby') {
-        G.lobby.update(dt);
-      }
-      let focus = G.cam.mode === 'follow' && G.cam.follow ? G.cam.follow.pos : G.cam.mode === 'path' ? G.cam.lookAt : null;
-      if (this.state === 'lobby') focus = new THREE.Vector3(0, 0, 0);
-      G.env.update(dt, t, focus);
-      G.fx.update(dt);
-      G.ui.frame();
-      G.gfx.render(t);
-      G.gfx.trackFps(dt, now);
-      G.input.endFrame();
-      if (Math.floor(t) !== Math.floor(t - dt) && Math.floor(t) % 5 === 0) G.save.flush();
+      this.step(dt, now, true);
     };
     requestAnimationFrame(frame);
   }
