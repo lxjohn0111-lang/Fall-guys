@@ -210,3 +210,97 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   #intro .desc { font-size: 18px; padding: 0 12px; }
   #results .rewardrow { font-size: 20px; }
 }
+
+/* ================= Responsive / mobile pass ================= */
+#results { overflow: hidden; padding: 8px; }
+#results .fit { transform-origin: 50% 50%; display: flex; justify-content: center; }
+.panel2 { max-height: calc(100dvh - 20px); min-height: 0; }
+.panel2 .pbody { overflow-y: auto; min-height: 0; flex: 1; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.grid { min-height: 0; }
+.phead .x { flex-shrink: 0; }
+.modal { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+#hud .top { top: calc(12px + env(safe-area-inset-top, 0px)); }
+#hud .counter { top: calc(12px + env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); }
+#hud .pos, #hud .score { top: calc(14px + env(safe-area-inset-top, 0px)); left: max(18px, env(safe-area-inset-left, 0px)); }
+#lobby .mlogo { display: none; }
+
+/* touch devices: pause button in the corner, counters make room for it */
+#touch .pausebtn { left: auto; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); margin: 0; }
+body.mobile #hud .counter { right: calc(66px + env(safe-area-inset-right, 0px)); }
+body.mobile #hud .hint { display: none; }
+body.mobile #skip { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+body.mobile #skip:active { transform: translateX(-50%) translateY(4px); }
+body.mobile #hud .spect { bottom: auto; top: calc(108px + env(safe-area-inset-top, 0px)); font-size: 17px; }
+body.mobile #toast { top: calc(118px + env(safe-area-inset-top, 0px)); }
+#touch .jump { right: max(24px, env(safe-area-inset-right, 0px)); bottom: max(28px, env(safe-area-inset-bottom, 0px)); }
+#touch .dive { right: calc(max(24px, env(safe-area-inset-right, 0px)) + 110px); bottom: max(22px, env(safe-area-inset-bottom, 0px)); }
+#touch .grab { right: calc(max(24px, env(safe-area-inset-right, 0px)) + 18px); bottom: calc(max(28px, env(safe-area-inset-bottom, 0px)) + 112px); }
+
+/* narrow screens (phones in portrait) */
+@media (max-width: 600px) {
+  .pill { font-size: 13px; padding: 4px 10px 5px; border-width: 2px; }
+  #hud .top { top: calc(62px + env(safe-area-inset-top, 0px)); gap: 6px; }
+  #hud .pos { font-size: 40px; }
+  #hud .score { font-size: 36px; }
+  #hud .score .star { width: 36px; height: 36px; }
+  #hud .counter { gap: 6px; }
+  #intro .round { font-size: 20px; }
+  #intro .badge { font-size: 16px; }
+  #intro .q { font-size: 18px; }
+  .phead .cur { display: none; }
+  .panel2 { padding: 14px 12px; border-radius: 24px; }
+  .panel2 h2 { font-size: 28px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .skindetail .info .n { font-size: 20px; }
+  .setrow { font-size: 15px; flex-wrap: wrap; }
+  .setrow input[type=range] { width: 150px; }
+  .seg span { padding: 5px 8px; font-size: 13px; }
+  .wheelwrap canvas { width: 210px; height: 210px; }
+  .ch { padding: 10px 12px; }
+  .ch .t { font-size: 15px; }
+  #lobby .topbar .logo { display: none; }
+  #lobby .mlogo { display: block; position: absolute; top: calc(80px + env(safe-area-inset-top, 0px)); left: 0; right: 0; font-size: 34px; }
+  #lobby .playwrap .stats { display: none; }
+  #lobby .side { bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+  #lobby .playwrap { right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(18px, env(safe-area-inset-bottom, 0px)); }
+  #results .title { font-size: 44px; }
+  #results .rounds span { font-size: 13px; padding: 4px 8px; }
+  .rewardrow { font-size: 22px; }
+  #results .btns .btn { font-size: 18px; padding: 12px 18px 14px; }
+  #transition .reel .item { font-size: 34px; }
+}
+
+/* short screens (phones in landscape, small laptops) */
+@media (max-height: 520px) {
+  .pill { font-size: 14px; padding: 3px 12px 4px; border-width: 2px; box-shadow: 0 3px 0 rgba(36,26,92,.5); }
+  #hud .pos { font-size: 42px; }
+  #hud .hint { display: none; }
+  #intro .name { font-size: 54px; }
+  #intro .desc { font-size: 17px; }
+  #intro .q { font-size: 17px; margin-top: 4px; }
+  #intro .card { padding: 8px 20px; }
+  #banner { top: 18%; }
+  #lobby .name { display: none; }
+  #lobby .playwrap .stats { display: none; }
+  #lobby .play { font-size: 34px; padding: 12px 40px 16px; }
+  #lobby .side { gap: 10px; }
+  #lobby .side .btn { font-size: 17px; padding: 10px 16px 12px; min-width: 170px; }
+  #lobby .topbar .logo { font-size: 32px !important; }
+  .lvl .badge { width: 40px; height: 40px; font-size: 18px; }
+  .cur { font-size: 18px; padding: 4px 10px; }
+  .panel2 { padding: 12px 16px; }
+  .panel2 h2 { font-size: 26px; margin-bottom: 6px; }
+  .wheelwrap canvas { width: 190px; height: 190px; }
+  .setrow { padding: 6px; font-size: 15px; }
+  #results .title { font-size: 46px; }
+  .rewardbox { padding: 10px 16px; margin: 6px 0 10px; }
+  .xpbar { margin-top: 6px; }
+  #results .btns .btn { font-size: 18px; padding: 10px 18px 12px; }
+  #transition .head { font-size: 44px; }
+  #transition .sub { margin: 4px 0 12px; font-size: 18px; }
+  #transition .reel { height: 84px; }
+  #transition .reel .item { height: 84px; font-size: 34px; }
+  #touch .jump { width: 84px; height: 84px; }
+  #touch .dive { width: 64px; height: 64px; right: calc(max(24px, env(safe-area-inset-right, 0px)) + 98px); }
+  #touch .grab { width: 58px; height: 58px; bottom: calc(max(28px, env(safe-area-inset-bottom, 0px)) + 96px); }
+}

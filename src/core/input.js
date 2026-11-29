@@ -71,7 +71,7 @@ export class Input {
     const opts = { passive: false };
     el.addEventListener('touchstart', (e) => {
       this.usingTouch = true;
-      G.isMobile = true;
+      if (!G.isMobile) { G.isMobile = true; document.body.classList.add('mobile'); }
       this.anyPressed = true;
       for (const t of e.changedTouches) {
         const half = window.innerWidth * 0.45;

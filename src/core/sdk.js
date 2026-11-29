@@ -115,18 +115,22 @@ export const CG = {
     return r === 'finished';
   },
 
-  // Persistent data (CrazyGames data module, falls back to localStorage)
+  // Persistent data. On CrazyGames progress lives ONLY in the SDK data module (guest + logged-in users,
+  // synced by CrazyGames). localStorage is used only when the game runs off-platform.
+  get usesDataModule() {
+    try { return !!(state.ready && sdk().data && typeof sdk().data.getItem === 'function'); } catch (e) { return false; }
+  },
   getItem(key) {
-    try {
-      if (state.ready && sdk().data) {
-        const v = sdk().data.getItem(key);
-        if (v !== null && v !== undefined) return v;
-      }
-    } catch (e) { /* ignore */ }
+    if (this.usesDataModule) {
+      try { const v = sdk().data.getItem(key); return v === undefined ? null : v; } catch (e) { return null; }
+    }
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
   },
   setItem(key, value) {
-    try { if (state.ready && sdk().data) sdk().data.setItem(key, value); } catch (e) { /* ignore */ }
+    if (this.usesDataModule) {
+      try { sdk().data.setItem(key, String(value)); } catch (e) { console.warn('[CG] data.setItem failed', e); }
+      return;
+    }
     try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
   },
 };

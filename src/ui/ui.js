@@ -88,6 +88,7 @@ export class UI {
     if (s.showTimer) counter += `<div class="pill">⏱ ${formatTime(s.timeLeft)}</div>`;
     if (s.extra) counter += `<div class="pill pink">${s.extra}</div>`;
     $('.counter', hud).innerHTML = counter;
+    this.el.touch.classList.toggle('hidden', !G.isMobile || !!s.playerOut);
     const pos = $('.pos', hud);
     if ((s.type === 'race' || s.type === 'crown') && s.position && !s.playerOut) { pos.classList.remove('hidden'); const o = ordinal(s.position); pos.innerHTML = `${s.position}<small>${o.slice(String(s.position).length)}</small>`; pos.style.color = s.position <= s.qualifyCount ? '#9dffc4' : '#ff9aa8'; }
     else pos.classList.add('hidden');
@@ -109,7 +110,7 @@ export class UI {
     el.innerHTML = `<div class="card txt"><div class="round">${info.isFinal ? '★ FINAL ROUND ★' : `ROUND ${info.round}`}</div>
       <div class="name">${def.name}</div><div class="badge ${badge}">${info.isFinal ? 'FINAL' : def.type.toUpperCase()}</div>
       <div class="desc">${def.desc}</div><div class="q" style="color:#ffd23f">${q}</div></div>
-      <div class="skiphint txt">Press any key to skip</div>`;
+      <div class="skiphint txt">${G.isMobile ? 'Tap to skip' : 'Press any key to skip'}</div>`;
     el.classList.remove('hidden');
     G.audio.play('whoosh');
   }
@@ -158,6 +159,7 @@ export class UI {
     this.el.banner.classList.add('hidden');
     this.showSkip(false);
     const strip = $('.strip', el);
+    const itemH = $('.reel .item', el).getBoundingClientRect().height || 110;
     const total = items.length - 1;
     const start = performance.now();
     const dur = 2300;
@@ -165,9 +167,9 @@ export class UI {
     const anim = (now) => {
       const k = Math.min(1, (now - start) / dur);
       const e = 1 - Math.pow(1 - k, 3);
-      const y = e * total * 110;
+      const y = e * total * itemH;
       strip.style.transform = `translateY(${-y}px)`;
-      const idx = Math.floor(y / 110);
+      const idx = Math.floor(y / itemH);
       if (idx !== lastIdx) { lastIdx = idx; G.audio.play('hover'); }
       if (k < 1) requestAnimationFrame(anim);
       else {
@@ -188,7 +190,7 @@ export class UI {
     const rounds = R.roundNames.map((n, i) => `<span class="${i < R.qualified || (d.playerWon && i === R.roundNames.length - 1) ? 'ok' : 'no'}">${i < R.qualified || (d.playerWon && i === R.roundNames.length - 1) ? '✔' : '✖'} ${n}</span>`).join('');
     const lvNow = G.save.data.level;
     const need = xpForLevel(lvNow);
-    el.innerHTML = `<div class="panel txt">
+    el.innerHTML = `<div class="fit"><div class="panel txt">
       <div class="title" style="color:${d.playerWon ? '#ffd23f' : '#fff'}">${title}</div>
       <div style="font-size:22px">${sub}</div>
       <div class="rounds">${rounds}</div>
@@ -202,8 +204,9 @@ export class UI {
         ${R.coins > 0 ? `<button class="btn green dbl"><span class="ad">AD</span>x2 COINS</button>` : ''}
         <button class="btn pink again">PLAY AGAIN</button>
         <button class="btn purple lobbyb">LOBBY</button>
-      </div></div>`;
+      </div></div></div>`;
     el.classList.remove('hidden');
+    this._fitResults();
     this.setHud(false);
     this.hideRoundIntro();
     this.el.countdown.innerHTML = '';
@@ -234,7 +237,25 @@ export class UI {
     $('.again', el).onclick = () => { G.audio.play('click'); el.classList.add('hidden'); cb.onPlayAgain(); };
     $('.lobbyb', el).onclick = () => { G.audio.play('click'); el.classList.add('hidden'); cb.onLobby(); };
   }
-  hideResults() { this.el.results.classList.add('hidden'); }
+  // Scale the results card so it is always fully visible (no scrolling on any screen)
+  _fitResults() {
+    const el = this.el.results;
+    const fit = $('.fit', el), panel = $('.panel', el);
+    if (!fit || !panel) return;
+    const apply = () => {
+      if (el.classList.contains('hidden')) return;
+      fit.style.transform = 'none';
+      const ph = panel.offsetHeight, pw = panel.offsetWidth;
+      const k = Math.min(1, (window.innerHeight - 16) / ph, (window.innerWidth - 16) / pw);
+      fit.style.transform = k < 1 ? `scale(${k})` : 'none';
+    };
+    apply();
+    if (this._resObs) this._resObs.disconnect();
+    if (window.ResizeObserver) { this._resObs = new ResizeObserver(apply); this._resObs.observe(panel); }
+    if (!this._resResize) { this._resResize = () => this._fitResults(); window.addEventListener('resize', this._resResize); }
+    [300, 1000, 1600, 2400].forEach((ms) => setTimeout(apply, ms));
+  }
+  hideResults() { this.el.results.classList.add('hidden'); if (this._resObs) this._resObs.disconnect(); }
 
   // ---------- lobby ----------
   showLobby() {
@@ -250,6 +271,7 @@ export class UI {
         <div class="logo" style="font-size:44px;transform:rotate(-3deg)"><span>WOBBLE</span> <span class="l2" style="font-size:1em">ROYALE</span></div>
         <div class="currency"><div class="cur txt">${COIN}<span>${s.coins}</span></div><div class="cur txt">${CROWN_SVG}<span>${s.crowns}</span></div></div>
       </div>
+      <div class="logo mlogo"><span>WOBBLE</span> <span class="l2" style="font-size:1em">ROYALE</span></div>
       <div class="side">
         <button class="btn pink ia wardrobe">👕 Wardrobe</button>
         <button class="btn cyan ia dailyb">🎁 Daily${claimable ? '<span class="dot"></span>' : ''}</button>
@@ -346,7 +368,7 @@ export class UI {
     G.save.ensureDaily();
     const ch = s.daily.challenges;
     const m = this.modal(`<div class="phead"><h2>Daily Rewards</h2><button class="btn small purple x">✕</button></div>
-      <div class="row">
+      <div class="pbody"><div class="row">
         <div class="col">
           <div class="ch" style="background:linear-gradient(90deg,#fff6c8,#fff)"><div class="t">Login streak: day ${s.login.streak} 🔥<div style="font-size:14px;opacity:.8">Come back every day for bigger gifts!</div></div>
             ${s.login.pending ? `<button class="btn small green lg">CLAIM ${G.save.loginReward()} 🪙</button>` : '<span style="font-weight:700;color:#1a9e55">CLAIMED ✔</span>'}</div>
@@ -356,7 +378,7 @@ export class UI {
         </div>
         <div class="col wheelwrap"><h3 style="margin:4px 0">Lucky Wheel</h3><canvas width="520" height="520"></canvas>
           <div class="spinbtns"></div><div class="wr" style="font-weight:700;min-height:24px"></div></div>
-      </div>`);
+      </div></div>`);
     $('.x', m).onclick = () => { G.audio.play('click'); this.closeModal(); this.refreshLobby(); };
     const lg = $('.lg', m);
     if (lg) lg.onclick = () => { const r = G.save.claimLogin(); G.audio.play('coin'); this.toast(`+${r} coins!`); this.openDaily(); };
@@ -434,13 +456,13 @@ export class UI {
   // ---------- settings ----------
   openSettings(fromPause = false) {
     const st = G.save.data.settings;
-    const m = this.modal(`<div class="phead"><h2>Settings</h2><button class="btn small purple x">✕</button></div>
+    const m = this.modal(`<div class="phead"><h2>Settings</h2><button class="btn small purple x">✕</button></div><div class="pbody">
       <div class="setrow">Music <input type="range" min="0" max="1" step="0.05" value="${st.music}" data-k="music"></div>
       <div class="setrow">Sound FX <input type="range" min="0" max="1" step="0.05" value="${st.sfx}" data-k="sfx"></div>
       <div class="setrow">Camera sensitivity <input type="range" min="0.3" max="2.5" step="0.05" value="${st.sens}" data-k="sens"></div>
       <div class="setrow">Graphics <div class="seg q">${['auto', 'high', 'medium', 'low'].map((q) => `<span data-q="${q}" class="${st.quality === q ? 'on' : ''}">${q.toUpperCase()}</span>`).join('')}</div></div>
       <div class="setrow">Invert camera Y <div class="seg inv"><span data-v="0" class="${!st.invertY ? 'on' : ''}">OFF</span><span data-v="1" class="${st.invertY ? 'on' : ''}">ON</span></div></div>
-      <div class="setrow">Screen shake <div class="seg shk"><span data-v="1" class="${st.shake ? 'on' : ''}">ON</span><span data-v="0" class="${!st.shake ? 'on' : ''}">OFF</span></div></div>`);
+      <div class="setrow">Screen shake <div class="seg shk"><span data-v="1" class="${st.shake ? 'on' : ''}">ON</span><span data-v="0" class="${!st.shake ? 'on' : ''}">OFF</span></div></div></div>`);
     $('.x', m).onclick = () => { G.audio.play('click'); this.closeModal(); if (fromPause) this.showPause(); };
     m.querySelectorAll('input[type=range]').forEach((r) => {
       r.oninput = () => { st[r.dataset.k] = parseFloat(r.value); G.audio.setVolumes(st.music, st.sfx); };

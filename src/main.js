@@ -32,6 +32,7 @@ class App {
     G.app = this;
     window.__G = G;
     G.isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1100);
+    document.body.classList.toggle('mobile', G.isMobile);
     const ui = new UI(document.getElementById('ui'));
     G.ui = ui;
     ui.setLoading(0.05, 'Waking up the Wobblers...');
@@ -71,8 +72,11 @@ class App {
     const unlock = () => { G.audio.resume(); };
     ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, unlock, { passive: true }));
 
+    // make sure progress reaches the CrazyGames data module when the player leaves
+    window.addEventListener('pagehide', () => { try { G.save.persist(); } catch (e) { /* ignore */ } });
     document.addEventListener('visibilitychange', () => {
       const hidden = document.hidden;
+      if (hidden) { try { G.save.persist(); } catch (e) { /* ignore */ } }
       G.audio.setHidden(hidden);
       if (hidden && this.state === 'show' && !G.paused && G.show.phase === 'play') this.pause();
     });
