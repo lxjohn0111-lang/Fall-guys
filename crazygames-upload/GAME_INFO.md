@@ -72,7 +72,7 @@ Mobile: left side joystick, right side camera, on-screen Jump / Dive / Grab butt
 | Item | Value |
 |---|---|
 | Engine | three.js (WebGL 2), built with Vite |
-| Upload file | `wobble-royale-crazygames.zip` (contains `index.html` at the root plus `assets/`) |
+| Upload file | `wobble-royale-crazygames.zip`, which contains **only `index.html`**: one self-contained file with all code, styles and fonts inlined and no `assets` folder. The same file is also in this folder as `index.html`. |
 | Orientation | Landscape and portrait (responsive UI) |
 | Mobile | Yes: touch controls, safe-area aware UI, lighter graphics preset |
 | Audio | Procedural music and SFX; respects the CrazyGames mute setting |

@@ -4,9 +4,9 @@
   "description": "Wobble Royale - a jelly party royale obstacle game for CrazyGames",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node tools/inline-build.mjs",
     "preview": "vite preview --port 4173",
-    "package": "vite build && cd dist && rm -f ../wobble-royale-crazygames.zip && zip -qr ../wobble-royale-crazygames.zip ."
+    "package": "npm run build && cd dist && rm -f ../wobble-royale-crazygames.zip && zip -q ../wobble-royale-crazygames.zip index.html"
   },
   "repository": {
     "type": "git",

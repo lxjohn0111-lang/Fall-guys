@@ -98,6 +98,7 @@ class App {
     this.state = 'show';
     CG.loadingStop();
     ui.hideLoading();
+    window.__wrBooted = true;
     this.loop();
   }
 
