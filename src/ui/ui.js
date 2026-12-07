@@ -197,6 +197,21 @@ export class UI {
     $('.no', el).onclick = () => { if (done) return; G.audio.play('click'); close(); onDecline(); };
   }
 
+  // Shown while the browser has dropped the WebGL context: 'lost' | 'slow' (offer a reload) | false (hide)
+  gfxLost(state) {
+    let el = this.el.gfxLost;
+    if (!state) { if (el) { el.remove(); this.el.gfxLost = null; } return; }
+    if (!el) {
+      el = h(`<div id="gfxlost"><div class="head txt">Hold on!</div><div class="sub txt">Restoring graphics...</div>
+        <div class="blobs"><i></i><i></i><i></i><i></i></div><button class="btn yellow hidden">Reload game</button></div>`);
+      $('button', el).onclick = () => { try { G.save.persist(); } catch (e) { /* ignore */ } location.reload(); };
+      this.root.appendChild(el);
+      this.el.gfxLost = el;
+    }
+    $('button', el).classList.toggle('hidden', state !== 'slow');
+    if (state === 'slow') $('.sub', el).textContent = 'Your browser paused the graphics. Reload to keep playing - your progress is saved.';
+  }
+
   toast(text) {
     const d = document.createElement('div');
     d.className = 'txt'; d.textContent = text;

@@ -51,6 +51,22 @@ const PRESETS = {
 };
 // Phones have small screens in CSS pixels but 2-3x pixel ratios: allow a sharper picture there.
 const MOBILE_DPR = { high: [1.5, 2], medium: [1.25, 1.75], low: [1.0, 1.25] };
+// Hard cap on drawn pixels per tier. Big or high-DPI screens would otherwise ask for 6-8 megapixel buffers (x4 for
+// MSAA), which is how browsers run out of GPU memory and drop the WebGL context (the screen goes blank).
+const MAX_PIXELS = { high: 3.7e6, medium: 2.8e6, low: 2.1e6 };
+
+// Read the GPU name from a short-lived context, so the real one can be created with the right options for its tier.
+function probeTier(isMobile, quality) {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) return null;
+    const tier = detectTier(gl, isMobile, quality);
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+    return tier;
+  } catch (e) { return null; }
+}
 
 // Auto-quality ladder: each step down trades a bit of sharpness/detail for frame time. Never touches shader programs.
 // shadowEvery = redraw the shadow map every Nth frame.
@@ -65,10 +81,13 @@ const STEPS = [
 export class Gfx {
   constructor(canvas, { isMobile = false, quality = 'auto' } = {}) {
     this.canvas = canvas;
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+    // decide the device tier before ANY material is created (materials read TIER). The post-processing path draws
+    // into its own multisampled target, so the canvas itself only needs MSAA when we render straight to it
+    // (saves ~100 MB of GPU memory on big screens).
+    const probed = probeTier(isMobile, quality);
+    const r = new THREE.WebGLRenderer({ canvas, antialias: probed ? probed !== 'high' : true, powerPreference: 'high-performance', stencil: false });
     this.renderer = r;
-    // decide the device tier before ANY material is created (materials read TIER)
-    this.tier = detectTier(r.getContext(), isMobile, quality);
+    this.tier = probed || detectTier(r.getContext(), isMobile, quality);
     this.isMobile = isMobile;
     this.useComposer = this.tier === 'high';
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -90,10 +109,7 @@ export class Gfx {
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1600);
     this.camera.position.set(0, 6, -10);
 
-    const pmrem = new THREE.PMREMGenerator(r);
-    this.envTex = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
-    pmrem.dispose();
-    this.scene.environment = this.envTex;
+    this._buildEnvMap();
     this.scene.environmentIntensity = 0.55;
     // flip the studio environment so glossy floors don't mirror its bright ceiling panels (bloom glare)
     this.scene.environmentRotation.set(Math.PI, 0, 0);
@@ -115,6 +131,34 @@ export class Gfx {
     if (this._vignette) this._vignette.classList.toggle('on', !this.useComposer);
     this._apply();
     window.addEventListener('resize', () => this.resize());
+
+    // GPU resets, driver updates, sleep/wake or memory pressure can make the browser drop the WebGL context.
+    // three.js re-creates its GL state on restore; we rebuild what lives only on the GPU (the environment map)
+    // and let the app pause and re-warm shaders behind an overlay instead of showing a blank canvas.
+    this.lost = false;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      if (this.lost) return;
+      this.lost = true;
+      if (this.onContextLost) this.onContextLost();
+    }, false);
+    canvas.addEventListener('webglcontextrestored', () => {
+      this._buildEnvMap();
+      this.lost = false;
+      this._samples.length = 0;
+      if (this.onContextRestored) this.onContextRestored();
+    }, false);
+  }
+
+  // Studio-light environment map. It only exists on the GPU, so it is rebuilt after a context restore.
+  _buildEnvMap() {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const old = this.envRT;
+    this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.035);
+    pmrem.dispose();
+    this.envTex = this.envRT.texture;
+    this.scene.environment = this.envTex;
+    if (old) old.dispose();
   }
 
   _setupComposer() {
@@ -152,17 +196,24 @@ export class Gfx {
   get shadowSize() { return Math.max(512, Math.round(this.preset.shadow * STEPS[this.step].shadowK)); }
 
   _apply() {
-    const dpr = window.devicePixelRatio || 1;
-    const cap = this.boost ? this.preset.maxDpr : this.preset.dpr;
-    this.pixelRatio = Math.max(0.5, Math.min(dpr, cap) * STEPS[this.step].res);
     if (this.bloom) this.bloom.enabled = this.preset.bloom && STEPS[this.step].bloom;
     if (this.onQualityChange) this.onQualityChange(this.quality);
     this.resize();
   }
 
+  // Pixel ratio = device ratio, capped by the tier, by the pixel budget for this window size, then the auto-quality step
+  _fitRatio(w, h) {
+    const dpr = window.devicePixelRatio || 1;
+    const cap = this.boost ? this.preset.maxDpr : this.preset.dpr;
+    const budget = MAX_PIXELS[this.quality] || MAX_PIXELS.medium;
+    const fit = Math.sqrt(budget / Math.max(1, w * h));
+    this.pixelRatio = Math.max(0.5, Math.min(dpr, cap, fit) * STEPS[this.step].res);
+  }
+
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
     const r = this.renderer;
+    this._fitRatio(w, h);
     if (r.getPixelRatio() !== this.pixelRatio) r.setPixelRatio(this.pixelRatio);
     r.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -177,7 +228,7 @@ export class Gfx {
 
   // Auto quality. `active` is false in menus, while paused, during ads and while loading, so those frames don't count.
   trackFps(dt, now, active = true) {
-    if (!this.autoQuality || !active || this.hold || document.hidden) { this._samples.length = 0; return; }
+    if (!this.autoQuality || !active || this.hold || this.lost || document.hidden) { this._samples.length = 0; return; }
     if (dt > 0.25) return; // a one-off hitch or tab switch, not sustained load
     this._samples.push(dt);
     if (this._samples.length < 40) return;
@@ -230,7 +281,7 @@ export class Gfx {
   }
 
   render() {
-    if (this.hold) return;
+    if (this.hold || this.lost) return;
     const every = STEPS[this.step].shadowEvery;
     const sm = this.renderer.shadowMap;
     sm.autoUpdate = every <= 1;

@@ -90,6 +90,13 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 @keyframes fadeUp { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* transition roulette */
+#gfxlost { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; pointer-events: auto;
+  background: radial-gradient(circle at 50% 50%, #ffb3dc 0%, #b28bff 45%, #5b3bd6 100%); color: #fff; }
+#gfxlost .head { font-size: clamp(36px, 6vw, 64px); }
+#gfxlost .sub { font-size: 22px; max-width: 560px; }
+#gfxlost .blobs { display: flex; gap: 14px; margin: 18px 0; }
+#gfxlost .blobs i { width: 26px; height: 30px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: var(--pink); display: block; animation: hop .9s ease-in-out infinite; box-shadow: inset -4px -5px 0 rgba(0,0,0,.12); }
+#gfxlost .blobs i:nth-child(2) { background: var(--yellow); animation-delay: .12s; } #gfxlost .blobs i:nth-child(3) { background: var(--cyan); animation-delay: .24s; } #gfxlost .blobs i:nth-child(4) { background: var(--green); animation-delay: .36s; }
 #transition { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 50%, rgba(255,179,220,.92), rgba(123,92,255,.95) 60%, rgba(52,30,140,.97)); pointer-events: auto; }
 #transition .head { font-size: clamp(40px, 7vw, 80px); }
 #transition .sub { font-size: 24px; margin: 8px 0 24px; }

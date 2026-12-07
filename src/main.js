@@ -63,6 +63,8 @@ class App {
     G.cam = new CameraRig(gfx.camera);
     mark('env+fx');
     gfx.onQualityChange = () => { G.env.setShadowQuality(gfx.shadowSize, gfx.preset.shadowExtent); if (G.show) G.show.updateShadows(); };
+    gfx.onContextLost = () => this.onGfxLost();
+    gfx.onContextRestored = () => this.onGfxRestored();
     this.applyQuality();
     ui.setLoading(0.4, 'Stirring the slime...');
     await tick();
@@ -120,7 +122,28 @@ class App {
     G.gfx.setQuality(G.save.data.settings.quality || 'auto');
   }
 
+  // The browser dropped the WebGL context: freeze the game (nobody falls off while the screen is gone) and cover it.
+  onGfxLost() {
+    this.gfxLost = true;
+    G.ui.gfxLost('lost');
+    if (this.state === 'show' && G.show.phase === 'play') CG.gameplayStop();
+    clearTimeout(this._gfxT);
+    this._gfxT = setTimeout(() => { if (this.gfxLost) G.ui.gfxLost('slow'); }, 7000);
+  }
+
+  // Context is back: three.js has rebuilt its state; recompile shaders and re-upload textures behind the overlay
+  // so play resumes without the multi-second hitches of compiling everything on the fly.
+  async onGfxRestored() {
+    clearTimeout(this._gfxT);
+    try { if (G.cam) G.cam.update(0, G.input); await G.gfx.prewarm(); } catch (e) { /* draw anyway */ }
+    if (G.gfx.lost) return; // lost again while warming up
+    this.gfxLost = false;
+    G.ui.gfxLost(false);
+    if (this.state === 'show' && G.show.phase === 'play' && !G.paused) CG.gameplayStart();
+  }
+
   step(dt, now, render = true) {
+    if (this.gfxLost) { G.input.update(); G.input.endFrame(); return; }
     G.time += dt; G.dt = dt;
     G.input.update();
     if (CG.adPlaying) { G.input.endFrame(); return; }
