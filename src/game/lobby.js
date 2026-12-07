@@ -68,8 +68,10 @@ export class Lobby {
   }
 
   enter() {
-    if (!this.built) this.build();
+    const first = !this.built;
+    if (first) this.build();
     G.scene.add(this.root);
+    if (first) G.gfx.prewarm(); // compile the lobby's shaders without stalling a visible frame
     this.active = true;
     G.env.setTheme('pastel');
     G.env.layout(new THREE.Vector3(0, 0, 0), 100, -14);

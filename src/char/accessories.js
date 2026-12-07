@@ -1,6 +1,7 @@
 // Procedural accessories (hats, ears, horns...) built from detailed primitives with vertex colors.
 // All coordinates are in head-bone space (head bone sits at y=0.78 of the bind pose).
 import * as THREE from 'three';
+import { PhysMat } from '../gfx/tier.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bodyRadiusAt, BODY_TOP, tube, surfacePoint, HEAD_Y, mapY } from './model.js';
 
@@ -11,10 +12,10 @@ let mats = null;
 function getMats() {
   if (mats) return mats;
   mats = {
-    plastic: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+    plastic: PhysMat({ vertexColors: true, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
     matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
-    metal: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.2, metalness: 1.0, clearcoat: 0.4 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: '#e6f7ff', roughness: 0.04, transparent: true, opacity: 0.28, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }),
+    metal: PhysMat({ vertexColors: true, roughness: 0.2, metalness: 1.0, clearcoat: 0.4 }),
+    glass: PhysMat({ color: '#e6f7ff', roughness: 0.04, transparent: true, opacity: 0.28, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }),
   };
   return mats;
 }

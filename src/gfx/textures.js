@@ -6,6 +6,8 @@ const cache = new Map();
 function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
+  // keep texture canvases on the CPU: pixel reads/writes (noise, grain) are much faster there
+  try { c.getContext('2d', { willReadFrequently: true }); } catch (e) { /* ignore */ }
   return c;
 }
 
@@ -44,19 +46,20 @@ function normalFromHeight(size, heightFn, strength = 2.0) {
   return toTex(c, { srgb: false });
 }
 
-// value noise
+// value noise on an integer lattice (integer hash: ~10x faster than the classic sin() hash, same look)
 function hash2(x, y) {
-  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return s - Math.floor(s);
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) * 2.3283064365386963e-10;
 }
 function vnoise(x, y, period) {
   const xi = Math.floor(x), yi = Math.floor(y);
   const xf = x - xi, yf = y - yi;
-  const p = period;
-  const a = hash2(((xi % p) + p) % p, ((yi % p) + p) % p);
-  const b = hash2((((xi + 1) % p) + p) % p, ((yi % p) + p) % p);
-  const c = hash2(((xi % p) + p) % p, (((yi + 1) % p) + p) % p);
-  const d = hash2((((xi + 1) % p) + p) % p, (((yi + 1) % p) + p) % p);
+  const p = period | 0;
+  let x0 = xi % p; if (x0 < 0) x0 += p;
+  let y0 = yi % p; if (y0 < 0) y0 += p;
+  const x1 = x0 + 1 === p ? 0 : x0 + 1, y1 = y0 + 1 === p ? 0 : y0 + 1;
+  const a = hash2(x0, y0), b = hash2(x1, y0), c = hash2(x0, y1), d = hash2(x1, y1);
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }

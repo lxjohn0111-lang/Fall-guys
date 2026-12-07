@@ -8,6 +8,9 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 #app { position: fixed; inset: 0; }
 #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 #ui { position: absolute; inset: 0; pointer-events: none; color: #fff; }
+/* cheap screen-edge darkening for devices that skip the post-processing pass */
+#vignette { position: absolute; inset: 0; pointer-events: none; display: none; background: radial-gradient(ellipse at 50% 50%, rgba(20,8,40,0) 55%, rgba(20,8,40,.26) 100%); }
+#vignette.on { display: block; }
 #ui .ia { pointer-events: auto; }
 .hidden { display: none !important; }
 
@@ -304,3 +307,31 @@ body.mobile #toast { top: calc(118px + env(safe-area-inset-top, 0px)); }
   #touch .dive { width: 64px; height: 64px; right: calc(max(24px, env(safe-area-inset-right, 0px)) + 98px); }
   #touch .grab { width: 58px; height: 58px; bottom: calc(max(28px, env(safe-area-inset-bottom, 0px)) + 96px); }
 }
+
+/* ---------- playtime gift chip, gift popup, second chance ---------- */
+#gift { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(96px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 8px;
+  background: rgba(36,26,92,.62); padding: 5px 12px 5px 6px; border-radius: 14px; font-size: 16px; border: 2px solid rgba(255,255,255,.7); }
+#gift .gbox { width: 26px; height: 24px; border-radius: 6px; background: linear-gradient(90deg, transparent 42%, #ffd23f 42% 58%, transparent 58%), linear-gradient(180deg, #ff6fb0, #ff3d8b); position: relative; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+#gift .gbox:before { content: ''; position: absolute; left: -2px; right: -2px; top: -4px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ff8cc0 42%, #ffd23f 42% 58%, #ff8cc0 58%); }
+#gift.skin .gbox { background: linear-gradient(90deg, transparent 42%, #ffd23f 42% 58%, transparent 58%), linear-gradient(180deg, #c77dff, #7b5cff); }
+#gift.soon { animation: giftPulse .9s ease-in-out infinite; }
+@keyframes giftPulse { 50% { transform: scale(1.08); } }
+body.mobile #gift { top: calc(62px + env(safe-area-inset-top, 0px)); font-size: 13px; }
+#giftpop { position: absolute; top: calc(70px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 30; pointer-events: none; }
+#giftpop .gp { width: max-content; max-width: 92vw; background: linear-gradient(180deg, #ffef9a, #ffd23f); color: #4a2a00; -webkit-text-stroke: 0; text-shadow: none; border: 4px solid #fff; border-radius: 22px; padding: 12px 26px; text-align: center; box-shadow: 0 8px 0 #d79a00, 0 14px 30px rgba(0,0,0,.3); }
+#giftpop.show .gp { animation: cardIn .5s cubic-bezier(.2,1.6,.4,1) both; }
+#giftpop .gh { font-size: 26px; } #giftpop .gs { font-size: 18px; margin-top: 4px; } #giftpop .gc { font-size: 22px; margin-top: 2px; } #giftpop .gn { font-size: 14px; opacity: .85; }
+body.mobile #giftpop { top: calc(8px + env(safe-area-inset-top, 0px)); }
+body.mobile #giftpop .gp { padding: 8px 16px; border-width: 3px; }
+body.mobile #giftpop .gh { font-size: 19px; } body.mobile #giftpop .gs { font-size: 14px; } body.mobile #giftpop .gc { font-size: 17px; } body.mobile #giftpop .gn { font-size: 12px; }
+#lobby:not(.hidden) ~ #gift { top: calc(92px + env(safe-area-inset-top, 0px)); }
+.giftline, .dailyline { margin-top: 10px; font-size: 15px; font-weight: 700; }
+.giftline { color: var(--purple-d); }
+#revive { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, rgba(255,179,220,.55), rgba(52,30,140,.85)); pointer-events: auto; z-index: 20; }
+#revive .rv { width: min(560px, 92vw); text-align: center; animation: cardIn .5s cubic-bezier(.2,1.5,.4,1) both; }
+#revive .rh { font-size: clamp(40px, 8vw, 76px); color: var(--yellow); }
+#revive .rs { font-size: 21px; margin: 8px 0 16px; }
+#revive .rbar { height: 14px; border-radius: 8px; background: rgba(36,26,92,.5); border: 3px solid #fff; overflow: hidden; margin: 0 auto 18px; width: 80%; }
+#revive .rbar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--yellow)); }
+#revive .btns { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; }
+#revive .go { font-size: 26px; padding: 16px 34px 18px; }

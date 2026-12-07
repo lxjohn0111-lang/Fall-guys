@@ -1,5 +1,6 @@
 // Level base class + detailed obstacle prefabs
 import * as THREE from 'three';
+import { PhysMat } from '../gfx/tier.js';
 import { Builder, rbox, disposeTree } from '../gfx/builder.js';
 import { M } from '../gfx/materials.js';
 import { World } from '../game/physics.js';
@@ -7,6 +8,7 @@ import { textTexture } from '../gfx/textures.js';
 import { G } from '../core/globals.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const STATIC_CHUNK = (import.meta.env.DEV && +new URLSearchParams(location.search).get('chunk')) || 40;
 
 export class Level {
   constructor(def) {
@@ -46,7 +48,8 @@ export class Level {
   }
 
   finalize() {
-    const st = this.b.build('static');
+    // static scenery is chunked so off-screen parts are culled; weaker devices skip its (costly) shadow casting
+    const st = this.b.build('static', { chunk: STATIC_CHUNK, castShadow: G.gfx ? G.gfx.staticShadows : true });
     this.root.add(st);
   }
 
@@ -697,7 +700,7 @@ export function geyser(L, { x, y, z, r = 1.25, period = 4.2, phase = 0, color = 
   b.cyl(r + 0.35, r + 0.45, 0.22, 'rubber', [x, y + 0.05, z], null, 28);
   b.torus(r + 0.3, 0.1, 'chrome', [x, y + 0.17, z], [Math.PI / 2, 0, 0], 32, 8);
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; b.box(r * 2, 0.05, 0.07, 'steel', [x, y + 0.18, z], [0, a, 0], 0.01); }
-  const goo = new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.25, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.85 });
+  const goo = PhysMat({ color, emissive: color, emissiveIntensity: 0.25, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.85 });
   const pool = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.08, 28), goo);
   pool.position.set(x, y + 0.14, z);
   const col3 = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r * 0.95, 1, 24, 1, true), goo);

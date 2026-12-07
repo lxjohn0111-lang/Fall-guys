@@ -18,6 +18,7 @@ import { Lobby } from './game/lobby.js';
 import { UI } from './ui/ui.js';
 import { getWobblerGeometry } from './char/model.js';
 import { Bot } from './game/bot.js';
+import { Retention } from './game/retention.js';
 
 const DEV = import.meta.env.DEV;
 const PARAMS = new URLSearchParams(location.search);
@@ -30,6 +31,9 @@ class App {
   }
 
   async boot() {
+    // boot timeline (ms since navigation start), handy for load-time profiling
+    const bootT = window.__bootT = [['start', Math.round(performance.now())]];
+    const mark = (label) => bootT.push([label, Math.round(performance.now())]);
     G.app = this;
     window.__G = G;
     G.isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1100);
@@ -39,11 +43,13 @@ class App {
     ui.setLoading(0.05, 'Waking up the Wobblers...');
     await CG.init();
     CG.loadingStart();
+    mark('sdk');
 
     const save = new Save(); save.load(); G.save = save;
     const canvas = document.getElementById('game');
-    const gfx = new Gfx(canvas);
+    const gfx = new Gfx(canvas, { isMobile: G.isMobile, quality: (DEV && PARAMS.get('tier')) || save.data.settings.quality });
     G.gfx = gfx; G.renderer = gfx.renderer; G.scene = gfx.scene; G.camera = gfx.camera;
+    mark('gfx');
     G.input = new Input(canvas);
     G.audio = new Audio();
     G.audio.setVolumes(save.data.settings.music, save.data.settings.sfx);
@@ -55,17 +61,21 @@ class App {
     G.env = new Environment(gfx.scene, gfx.renderer);
     G.fx = new FX(gfx.scene);
     G.cam = new CameraRig(gfx.camera);
+    mark('env+fx');
+    gfx.onQualityChange = () => { G.env.setShadowQuality(gfx.shadowSize, gfx.preset.shadowExtent); if (G.show) G.show.updateShadows(); };
     this.applyQuality();
-    gfx.onQualityChange = (q) => { G.env.setShadowQuality(gfx.shadowSize, gfx.renderer.shadowMap.enabled); if (G.show) G.show.updateShadows(); };
     ui.setLoading(0.4, 'Stirring the slime...');
     await tick();
-    getWobblerGeometry();
+    for (let lod = 0; lod < 3; lod++) getWobblerGeometry(lod);
+    mark('wobblerGeo');
 
     G.show = new Show();
     G.show.createEntities();
+    mark('entities');
     if (DEV && PARAMS.get('autoplay')) G.show.player.bot = new Bot(G.show.player, 0.95);
     this.speed = DEV ? +(PARAMS.get('speed') || 1) : 1;
     G.lobby = new Lobby();
+    G.retention = new Retention();
     ui.setLoading(0.6, 'Building the obstacle course...');
     await tick();
 
@@ -89,26 +99,25 @@ class App {
     });
 
     // Start the first show right away (gameplay first, menus later)
-    G.show.startShow();
-    ui.setLoading(0.85, 'Warming up shaders...');
+    G.show.startShow({ instant: true });
+    mark('level');
+    ui.setLoading(0.85, 'Warming up...');
     await tick();
-    try { gfx.renderer.compile(gfx.scene, gfx.camera); } catch (e) { /* ignore */ }
+    // compile every shader + upload textures behind the loading screen so the first frames never stall
+    G.cam.update(0, G.input);
+    await gfx.prewarm();
+    mark('compile');
     ui.setLoading(1, 'Let\'s wobble!');
-    await tick();
     this.state = 'show';
     CG.loadingStop();
     ui.hideLoading();
     window.__wrBooted = true;
+    mark('ready');
     this.loop();
   }
 
   applyQuality() {
-    const q = G.save.data.settings.quality;
-    const gfx = G.gfx;
-    if (q === 'auto') { gfx.autoQuality = true; gfx.setQuality(G.isMobile ? 'medium' : 'high'); }
-    else { gfx.autoQuality = false; gfx.setQuality(q); }
-    G.env.setShadowQuality(gfx.shadowSize, gfx.renderer.shadowMap.enabled);
-    if (G.show) G.show.updateShadows();
+    G.gfx.setQuality(G.save.data.settings.quality || 'auto');
   }
 
   step(dt, now, render = true) {
@@ -132,7 +141,8 @@ class App {
       G.gfx.render(t);
       if (this.capture) window.__capRender = false;
     }
-    if (!this.capture) G.gfx.trackFps(dt, now);
+    if (!this.capture) G.retention.update(dt / (this.speed || 1), (this.state === 'show' || this.state === 'lobby') && !G.paused && !CG.adPlaying && !document.hidden);
+    if (!this.capture) G.gfx.trackFps(dt, now, this.state === 'show' && !G.paused && !CG.adPlaying && /^(intro|countdown|play|roundOver)$/.test(G.show.phase));
     G.input.endFrame();
     if (Math.floor(t) !== Math.floor(t - dt) && Math.floor(t) % 5 === 0) G.save.flush();
   }

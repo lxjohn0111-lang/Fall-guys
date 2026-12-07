@@ -56,7 +56,12 @@ way through elimination rounds until one of them takes the crown.
 - **Original procedural audio:** a synthesized music sequencer (lobby, race, survival, points and final
   tracks) and sound effects. No audio files.
 - **Controls:** keyboard + mouse (pointer lock), gamepad and touch (virtual stick + buttons).
-- **Adaptive quality:** auto-downgrades (high → medium → low) when FPS drops; manual override in settings.
+- **Built to keep players in the game:** playtime gifts every few minutes (a legendary **Aurora Glow** skin at
+  10 minutes), a **second chance** after a knockout (free on a new player's first shows, otherwise a rewarded
+  ad), the next show **auto-starts** from the results screen (only for players who are at the keys), a daily
+  challenge nudge on the results screen, and **adaptive difficulty** (bots get gentler after early
+  knockouts and tougher after wins, so new players reach finals).
+- **Performance (fast load, no stutter):** see below.
 
 ## Controls
 
@@ -70,6 +75,33 @@ way through elimination rounds until one of them takes the crown.
 | Emote | R | Y | – |
 | Pause | Esc / P | – | ❚❚ |
 
+## Performance
+
+- **Instant loading screen:** the loading screen is plain HTML in `index.html`, so it shows before the
+  script has even downloaded. The first round is built behind it.
+- **No shader stutter:** every shader is compiled (`compileAsync`, for the right render target) and every
+  texture is uploaded behind the loading screen, and for later rounds behind the round-reel overlay. The
+  next level is built and warmed up while the reel spins, so rounds start without a hitch.
+- **Device tiers, picked once at boot** (`src/gfx/tier.js`, from the GPU name, CPU cores and memory):
+  - **high:** bloom + colour grade post-processing, soft shadows, clear-coat materials
+  - **medium:** direct rendering, with the colour grade folded into tone mapping and a CSS vignette;
+    standard materials
+  - **low:** standard materials, fewer segments on all curved geometry, no static-scenery shadows
+
+  The pipeline never changes mid-game, so shaders are never recompiled (a big source of the old lag).
+- **Auto quality without recompiles:** when the frame rate drops, auto quality lowers the resolution, then
+  turns off bloom, then shrinks the shadow map, then shortens LOD distances, then redraws shadows every
+  other frame. It raises them again when there is headroom. The manual setting overrides it.
+- **Geometry budget:**
+  - Characters have 3 LODs (16k / 4k / 1.4k triangles) and are frustum culled.
+  - Shadows use a 1.4k-triangle stand-in on a shadow-only layer.
+  - Static scenery is merged per material and split into 40 m tiles, so off-screen parts are culled.
+  - All merged geometry is indexed.
+  - Particles only draw live instances.
+  - Typical frame: about 0.5M triangles on medium, down from about 2M before.
+- **Faster boot:** integer-hash noise for procedural textures, CPU-side texture canvases, cached primitive
+  shapes, all 3 character LODs prebuilt.
+
 ## CrazyGames SDK integration
 
 The SDK is loaded in `index.html` (`https://sdk.crazygames.com/crazygames-sdk-v3.js`) and wrapped in
@@ -79,7 +111,8 @@ The SDK is loaded in `index.html` (`https://sdk.crazygames.com/crazygames-sdk-v3
 - `game.gameplayStart()` when a round's GO fires; `game.gameplayStop()` at round end, pause, menus.
 - `game.happytime()` when qualifying or winning.
 - `ad.requestAd('midgame')` between shows (Play / Play Again; never before the first gameplay; throttled to once per 2 min).
-- `ad.requestAd('rewarded')` for **x2 coins** on the results screen and **extra lucky-wheel spins**.
+- `ad.requestAd('rewarded')` for **x2 coins** on the results screen, **extra lucky-wheel spins** and the
+  **second chance** after a knockout.
 - Audio is muted while ads play and follows `game.settings.muteAudio` (+ settings change listener).
 - On CrazyGames, progress is saved **only** through the SDK **data module** (`SDK.data.setItem/getItem`), flushed every 5 s and on tab hide/close. Off-platform it falls back to `localStorage`.
 - Space/arrow keys don't scroll the page; context menu disabled; game pauses when the tab is hidden.
@@ -120,7 +153,8 @@ src/
   core/                SDK wrapper, save/progression, input, procedural audio, utils
   gfx/                 renderer + post FX, environment, materials, procedural textures, particles, geometry builder
   char/                skinned Wobbler model + jelly shader, animation, skins, accessories
-  game/                physics, character controller, bots, camera, show (round flow), lobby
+  game/                physics, character controller, bots, camera, show (round flow), lobby,
+                       retention (playtime gifts, adaptive difficulty)
   levels/              level kit (obstacle prefabs) + the 7 rounds
   ui/                  DOM UI (HUD, menus, wardrobe, daily, results) and skin thumbnails
 ```

@@ -1,9 +1,10 @@
 // Wobbler visual: skinned jelly model + accessories + procedural animation (layered poses, jelly springs, face)
 import * as THREE from 'three';
-import { createWobblerMesh } from './model.js';
+import { createWobblerMesh, getWobblerGeometry } from './model.js';
 import { buildAccessory } from './accessories.js';
 import { SKIN_MAP, SKINS } from './skins.js';
 import { clamp, damp, lerp } from '../core/utils.js';
+import { TIER } from '../gfx/tier.js';
 
 export const FOOT_OFFSET = 0.48; // collision center height above feet
 
@@ -19,8 +20,8 @@ const _ax = new THREE.Vector3();
 
 export class Wobbler {
   constructor(skinId = 'strawberry') {
-    const { mesh, bones, u } = createWobblerMesh();
-    this.mesh = mesh; this.b = bones; this.u = u;
+    const { mesh, shadow, bones, u } = createWobblerMesh();
+    this.mesh = mesh; this.shadowMesh = shadow; this.b = bones; this.u = u;
     this.root = new THREE.Group();
     this.tilt = new THREE.Group();
     this.root.add(this.tilt);
@@ -60,7 +61,7 @@ export class Wobbler {
     u.uRough.value = s.rough; u.uMetal.value = s.metal; u.uGlitter.value = s.glitter;
     u.uEmis.value = s.emis; u.uRim.value = s.rim; u.uBlush.value = s.blush;
     u.uHideSprout.value = s.hideSprout ? 1 : 0;
-    this.mesh.material.sheenColor.set(s.metal > 0.5 ? '#000000' : '#ffffff');
+    if (this.mesh.material.sheen) this.mesh.material.sheenColor.set(s.metal > 0.5 ? '#000000' : '#ffffff');
     // accessories
     for (const a of this.acc) a.parent && a.parent.remove(a);
     this.acc = [];
@@ -68,11 +69,23 @@ export class Wobbler {
       const g = buildAccessory(id2);
       if (g) { this.b.head.add(g); this.acc.push(g); }
     }
+    if (this._shadow !== undefined) { const c = this._shadow; this._shadow = undefined; this.setShadow(c); }
+  }
+
+  // swap to a lighter mesh when far from the camera (0 = full detail, 1 = mid, 2 = far)
+  setLod(level) {
+    if (level === this.lod) return;
+    this.lod = level;
+    this.mesh.geometry = getWobblerGeometry(level);
   }
 
   setShadow(cast) {
-    this.mesh.castShadow = cast;
-    this.acc.forEach((a) => a.traverse((o) => { if (o.isMesh) o.castShadow = cast && !o.material.transparent; }));
+    if (this._shadow === cast) return;
+    this._shadow = cast;
+    this.shadowMesh.castShadow = cast;
+    // hats & accessories only add their own shadow on high-end devices
+    const accCast = cast && TIER.name === 'high';
+    this.acc.forEach((a) => a.traverse((o) => { if (o.isMesh) o.castShadow = accCast && !o.material.transparent; }));
   }
 
   // Impulses

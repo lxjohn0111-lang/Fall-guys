@@ -16,10 +16,12 @@ export class UI {
     this.root = root;
     this.thumbs = new Thumbs();
     this.el = {};
+    // the loading screen is already in index.html so it shows the instant the page arrives; keep that element
+    const preLoading = document.getElementById('loading');
     root.innerHTML = `
-      <div id="loading"><div class="logo"><span>WOBBLE</span><br><span class="l2">ROYALE</span></div>
+      ${preLoading ? '<div id="loading-slot"></div>' : `<div id="loading"><div class="logo"><span>WOBBLE</span><br><span class="l2">ROYALE</span></div>
         <div class="blobs"><i></i><i></i><i></i><i></i></div>
-        <div class="bar"><div class="fill"></div></div><div class="tip txt">Jiggling the jellies...</div></div>
+        <div class="bar"><div class="fill"></div></div><div class="tip txt">Jiggling the jellies...</div></div>`}
       <div id="hud" class="hidden">
         <div class="top"></div>
         <div class="counter"></div>
@@ -35,13 +37,17 @@ export class UI {
       <div id="transition" class="hidden"></div>
       <div id="results" class="hidden"></div>
       <div id="lobby" class="hidden"></div>
+      <div id="gift" class="txt hidden"><i class="gbox"></i><span class="gt"></span></div>
       <div id="modal"></div>
       <div id="touch" class="hidden">
         <div class="stick hidden"></div><div class="knob hidden"></div>
         <div class="tb jump">JUMP</div><div class="tb dive">DIVE</div><div class="tb grab">GRAB</div><div class="tb pausebtn">II</div>
       </div>
-      <div id="toast"></div>`;
-    ['loading', 'hud', 'intro', 'countdown', 'banner', 'skip', 'transition', 'results', 'lobby', 'modal', 'touch', 'toast'].forEach((id) => { this.el[id] = $('#' + id, root); });
+      <div id="toast"></div>
+      <div id="giftpop" class="hidden"></div>
+      <div id="revive" class="hidden"></div>`;
+    if (preLoading) $('#loading-slot', root).replaceWith(preLoading);
+    ['loading', 'hud', 'intro', 'countdown', 'banner', 'skip', 'transition', 'results', 'lobby', 'modal', 'touch', 'toast', 'gift', 'giftpop', 'revive'].forEach((id) => { this.el[id] = $('#' + id, root); });
     this._setupTouch();
     this.hintShown = false;
   }
@@ -129,6 +135,68 @@ export class UI {
     clearTimeout(this._bT);
     this._bT = setTimeout(() => b.classList.add('hidden'), 2800);
   }
+  // ---------- playtime gifts ----------
+  giftChip(next, secs) {
+    const el = this.el.gift;
+    if (!next) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    const label = next.skin ? 'SKIN' : `+${next.coins}`;
+    $('.gt', el).textContent = `${formatTime(secs)} · ${label}`;
+    el.classList.toggle('soon', secs <= 30);
+    el.classList.toggle('skin', !!next.skin);
+  }
+  giftGranted({ coins, skin, minutes }) {
+    const el = this.el.giftpop;
+    const sk = skin && SKIN_MAP[skin];
+    el.innerHTML = `<div class="gp txt"><div class="gh">🎁 ${minutes} MINUTE GIFT!</div>
+      ${sk ? `<div class="gs">New legendary skin: <b>${sk.name}</b></div>` : ''}<div class="gc">+${coins} ${COIN}</div>
+      ${sk ? '<div class="gn">Equip it in the Wardrobe</div>' : ''}</div>`;
+    el.classList.remove('hidden');
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this._gpT);
+    this._gpT = setTimeout(() => el.classList.add('hidden'), sk ? 5200 : 3200);
+  }
+  giftLine() {
+    const R = G.retention;
+    const g = R && R.nextGift;
+    if (!g) return '';
+    const t = formatTime(Math.ceil(R.secondsToNext));
+    const what = g.skin ? `<b style="color:#c77dff">${SKIN_MAP[g.skin].name}</b> legendary skin` : `<b>+${g.coins}</b> ${COIN}`;
+    return `<div class="giftline">🎁 Keep playing: ${what} in <b>${t}</b></div>`;
+  }
+
+  // ---------- second chance ----------
+  secondChance(info, onAccept, onDecline) {
+    const el = this.el.revive;
+    const D = 9;
+    el.innerHTML = `<div class="rv txt"><div class="rh">SECOND CHANCE!</div>
+      <div class="rs">Jump back in and continue to <b>${info.next.final ? 'the FINAL' : `Round ${info.round}`}</b>: ${info.next.name}</div>
+      <div class="rbar"><i></i></div>
+      <div class="btns"><button class="btn green go">${info.free ? 'CONTINUE FREE' : '<span class="ad">AD</span>CONTINUE'}</button>
+      <button class="btn purple small no">No thanks</button></div></div>`;
+    el.classList.remove('hidden');
+    this.setHud(false);
+    this.showSkip(false);
+    this.el.banner.classList.add('hidden');
+    const bar = $('.rbar i', el);
+    bar.style.transition = 'none'; bar.style.width = '100%';
+    requestAnimationFrame(() => { bar.style.transition = `width ${D}s linear`; bar.style.width = '0%'; });
+    let done = false;
+    const close = () => { done = true; clearTimeout(timer); el.classList.add('hidden'); };
+    const timer = setTimeout(() => { if (!done) { close(); onDecline(); } }, D * 1000);
+    $('.go', el).onclick = async () => {
+      if (done) return;
+      G.audio.play('click');
+      clearTimeout(timer);
+      bar.style.transition = 'none';
+      $('.go', el).disabled = true;
+      const ok = await onAccept();
+      if (ok) { close(); this.toast('You\'re back in! 💪'); }
+      else { this.toast('Ad not available right now'); close(); onDecline(); }
+    };
+    $('.no', el).onclick = () => { if (done) return; G.audio.play('click'); close(); onDecline(); };
+  }
+
   toast(text) {
     const d = document.createElement('div');
     d.className = 'txt'; d.textContent = text;
@@ -143,7 +211,7 @@ export class UI {
   }
 
   // ---------- round transition roulette ----------
-  roundTransition(info, done) {
+  roundTransition(info, done, prepare) {
     const el = this.el.transition;
     const names = info.pool.map((d) => d.name);
     const items = [];
@@ -161,7 +229,7 @@ export class UI {
     const strip = $('.strip', el);
     const itemH = $('.reel .item', el).getBoundingClientRect().height || 110;
     const total = items.length - 1;
-    const start = performance.now();
+    let start = performance.now();
     const dur = 2300;
     let lastIdx = -1;
     const anim = (now) => {
@@ -175,10 +243,16 @@ export class UI {
       else {
         G.audio.play('reveal');
         $('.typ', el).innerHTML = `${info.next.final ? 'FINAL' : info.next.type.toUpperCase()} · ${info.next.desc}`;
-        setTimeout(() => { el.classList.add('hidden'); done(); }, 1500);
+        // keep the overlay up until the next round is fully warmed up
+        setTimeout(() => { Promise.resolve(done()).finally(() => el.classList.add('hidden')); }, 1500);
       }
     };
-    requestAnimationFrame(anim);
+    // let the overlay paint first, then do the heavy level build behind it, then spin the reel
+    requestAnimationFrame(() => setTimeout(() => {
+      if (prepare) prepare();
+      start = performance.now();
+      requestAnimationFrame(anim);
+    }, 0));
   }
 
   // ---------- results ----------
@@ -199,10 +273,11 @@ export class UI {
         <div class="xpbar"><div class="f"></div></div>
         <div class="xplabel"><span>LEVEL ${lvNow}</span><span>${G.save.data.xp} / ${need} XP</span></div>
         <div class="unlocks"></div>
+        ${this.dailyLine()}${this.giftLine()}
       </div>
       <div class="btns">
         ${R.coins > 0 ? `<button class="btn green dbl"><span class="ad">AD</span>x2 COINS</button>` : ''}
-        <button class="btn pink again">PLAY AGAIN</button>
+        <button class="btn pink again">PLAY AGAIN <span class="cd"></span></button>
         <button class="btn purple lobbyb">LOBBY</button>
       </div></div></div>`;
     el.classList.remove('hidden');
@@ -226,16 +301,43 @@ export class UI {
       const next = Object.keys(LEVEL_REWARDS).map(Number).find((l) => l > lvNow);
       if (next) un.innerHTML = `<div style="font-size:15px;margin-top:8px;font-weight:700">Reach level ${next} to unlock <span style="color:#ff4f9a">${SKIN_MAP[LEVEL_REWARDS[next]].name}</span>!</div>`;
     }
+    // Next show starts by itself after a short countdown (only for players who are actually at the keys)
+    const cd = $('.cd', el);
+    let left = 12, paused = false;
+    clearInterval(this._autoIv);
+    const stopAuto = () => { clearInterval(this._autoIv); cd.textContent = ''; };
+    if (G.retention && G.retention.active) {
+      cd.textContent = `(${left})`;
+      this._autoIv = setInterval(() => {
+        if (paused || el.classList.contains('hidden')) return;
+        left--;
+        cd.textContent = `(${left})`;
+        if (left <= 0) { stopAuto(); $('.again', el).click(); }
+      }, 1000);
+    }
     const dbl = $('.dbl', el);
     if (dbl) dbl.onclick = async () => {
       G.audio.play('click');
       dbl.disabled = true;
+      paused = true;
       const ok = await cb.onDouble();
+      paused = false; left = Math.max(left, 6);
       if (ok) { rc.textContent = R.coins * 2; dbl.textContent = 'DOUBLED!'; G.audio.play('coin'); }
       else { dbl.disabled = false; this.toast('Ad not available right now'); }
     };
-    $('.again', el).onclick = () => { G.audio.play('click'); el.classList.add('hidden'); cb.onPlayAgain(); };
-    $('.lobbyb', el).onclick = () => { G.audio.play('click'); el.classList.add('hidden'); cb.onLobby(); };
+    $('.again', el).onclick = () => { stopAuto(); G.audio.play('click'); el.classList.add('hidden'); cb.onPlayAgain(); };
+    $('.lobbyb', el).onclick = () => { stopAuto(); G.audio.play('click'); el.classList.add('hidden'); cb.onLobby(); };
+  }
+
+  // the daily challenge closest to completion, as a nudge to play one more show
+  dailyLine() {
+    const d = G.save.data.daily;
+    if (!d) return '';
+    const done = d.challenges.find((c) => c.progress >= c.goal && !c.claimed);
+    if (done) return `<div class="dailyline">✅ Daily challenge done: <b>${done.text}</b>. Claim it in the lobby!</div>`;
+    const open = d.challenges.filter((c) => !c.claimed && c.progress < c.goal).sort((a, b) => b.progress / b.goal - a.progress / a.goal)[0];
+    if (!open) return '';
+    return `<div class="dailyline">📋 Daily: ${open.text} <b>${open.progress}/${open.goal}</b> (+${open.reward} ${COIN})</div>`;
   }
   // Scale the results card so it is always fully visible (no scrolling on any screen)
   _fitResults() {

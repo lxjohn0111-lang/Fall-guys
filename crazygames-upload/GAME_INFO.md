@@ -18,14 +18,17 @@ Wobble Royale is a chaotic party royale starring the Wobblers: squishy, jiggly j
 
 Dodge spinning hammers, dive through laser floors and hop across bouncy cups in zero gravity. Outrun meteor showers on a lava course, ride a carnival carousel and climb towers while the goo rises underneath you. There are 20 hand-built rounds in 12 themed worlds, from candy islands and neon nightclubs to icy peaks, jungles and outer space. No two shows play out the same.
 
-Win crowns, earn coins and XP, level up and unlock more than 70 skins: fruits, animals, wizards, robots, legendary costumes and more. Come back every day to claim daily rewards, complete challenges and spin the lucky wheel. Your progress is saved automatically.
+Win crowns, earn coins and XP, level up and unlock more than 70 skins: fruits, animals, wizards, robots, legendary costumes and more. Keep playing to open a gift every few minutes, with a legendary skin at 10 minutes. Knocked out? Grab a second chance and jump straight back in. Come back every day to claim daily rewards, complete challenges and spin the lucky wheel. Your progress is saved automatically.
 
 **Features**
 - Jump straight into the action: the first round starts as soon as the game loads.
 - 20 rounds in 12 themed worlds: 11 races, 5 survival and team-style mid rounds, and 4 epic crown finals.
 - Up to 40 Wobblers per show, each with fun, bouncy jelly physics.
 - 76 collectible skins across Common, Rare, Epic and Legendary.
+- Playtime gifts every few minutes, with a legendary skin at 10 minutes.
+- A second chance after a knockout, and the next show starts automatically.
 - Daily login rewards, daily challenges, a lucky wheel and player levels.
+- Loads fast and runs smoothly on low-end laptops, Chromebooks and phones (automatic graphics settings).
 - Plays on desktop and mobile (touch controls), with gamepad support.
 - Progress is saved automatically.
 
@@ -75,9 +78,10 @@ Mobile: left side joystick, right side camera, on-screen Jump / Dive / Grab butt
 | Upload file | `wobble-royale-crazygames.zip`, which contains **only `index.html`**: one self-contained file with all code, styles and fonts inlined and no `assets` folder. The same file is also in this folder as `index.html`. |
 | Orientation | Landscape and portrait (responsive UI) |
 | Mobile | Yes: touch controls, safe-area aware UI, lighter graphics preset |
+| Performance | Instant HTML loading screen; all shaders compiled and textures uploaded during loading (no first-frame stutter); graphics tier picked from the device at boot (high / medium / low), then auto quality adjusts resolution and effects without ever recompiling shaders |
 | Audio | Procedural music and SFX; respects the CrazyGames mute setting |
 | Save system | CrazyGames SDK **Data module** (`SDK.data.getItem/setItem`); localStorage is used only off-platform |
-| SDK v3 events | `init`, `loadingStart/Stop`, `gameplayStart/Stop`, `happytime`, `midgame` ads between rounds, `rewarded` ads (x2 coins, extra wheel spin), settings change listener |
+| SDK v3 events | `init`, `loadingStart/Stop`, `gameplayStart/Stop`, `happytime`, `midgame` ads between rounds, `rewarded` ads (x2 coins, extra wheel spin, second chance after a knockout), settings change listener |
 
 ## Media in this folder
 

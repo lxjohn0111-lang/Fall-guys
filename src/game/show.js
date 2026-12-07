@@ -8,6 +8,7 @@ import { LEVELS, ROUND_POOLS } from '../levels/index.js';
 import { randomSkinId, SKIN_MAP, LEVEL_REWARDS } from '../char/skins.js';
 import { clamp, pick, shuffle, rand } from '../core/utils.js';
 import { CG } from '../core/sdk.js';
+import { botDifficulty, updateDifficulty } from './retention.js';
 
 const SYL1 = ['Jelly', 'Wobble', 'Squish', 'Bloop', 'Gummy', 'Bouncy', 'Mochi', 'Puddin', 'Fizzy', 'Sir', 'Lady', 'Captain', 'Tiny', 'Mega', 'Sticky', 'Sugar', 'Noodle', 'Pickle', 'Waffle', 'Bubbles', 'Dizzy', 'Turbo', 'Sneaky', 'Lil', 'Big', 'Silly', 'Gooey', 'Fluffy', 'Pudding', 'Taffy'];
 const SYL2 = ['Bean', 'Blob', 'Drop', 'Pop', 'Wob', 'Splat', 'Boop', 'Toes', 'Belly', 'Muffin', 'Socks', 'Pants', 'King', 'Queen', 'Master', 'Nugget', 'Bun', 'Dash', 'Zoom', 'Flop', 'Jiggle', 'Sprout', 'Sauce', 'Cake', 'Bloop', 'Chomp', 'Puff', 'Bonk'];
@@ -74,18 +75,21 @@ export class Show {
   }
 
   // ---------- show lifecycle ----------
-  startShow() {
+  startShow(opts = {}) {
     const save = G.save.data;
     this.active = true;
     this.history = [];
     this.roundIdx = 0;
     this.rewards = { xp: 0, coins: 0, crowns: 0, rounds: 0, qualified: 0, won: false, reachedFinal: false, roundNames: [] };
+    this.reviveUsed = false;
+    // bots scale with how the player has been doing (new players get gentler crowds)
+    const diff = botDifficulty();
     for (const e of this.entities) {
       e.eliminated = false; e.qualified = false; e.score = 0;
       if (!e.isPlayer) {
         e.setSkin(randomSkinId());
         e.name = botName();
-        e.bot.skill = Math.min(1, Math.max(0, rand(0.1, 1.0) * rand(0.75, 1.15)));
+        e.bot.skill = Math.min(1, Math.max(0, rand(0.1, 1.0) * rand(0.75, 1.15) * diff));
       }
     }
     this.player.setSkin(save.skin);
@@ -105,8 +109,23 @@ export class Show {
     this.firstShow = false;
     G.save.track('shows', 1);
     G.save.data.stats.shows++;
-    this.loadRound(this.plan[0]);
+    if (opts.instant) { this.prepareRound(this.plan[0]); this.beginRound(); }
+    else this.transitionTo(0);
   }
+
+  // Round reel overlay; the next level is built and its shaders compiled behind it, so the round starts without a hitch.
+  transitionTo(idx) {
+    const nextId = this.plan[idx];
+    this.phase = 'transition';
+    const remaining = this.remaining().length;
+    let ready = null;
+    G.ui.roundTransition({ round: idx + 1, total: this.plan.length, next: LEVELS[nextId], remaining, pool: Object.values(LEVELS) },
+      () => ready.then(() => this.beginRound()),
+      () => { this.prepareRound(nextId); ready = G.gfx.prewarm(); });
+  }
+
+  // kept for dev tools / old callers
+  loadRound(id) { this.prepareRound(id); this.beginRound(); }
 
   remaining() { return this.entities.filter((e) => !e.eliminated); }
 
@@ -118,7 +137,8 @@ export class Show {
     return clamp(q, 2, n - 1);
   }
 
-  loadRound(id) {
+  // Build the level (heavy, done behind an overlay) and park every participant.
+  prepareRound(id) {
     const def = LEVELS[id];
     if (this.level) { this.level.dispose(); this.level = null; }
     const L = new Level(def);
@@ -143,6 +163,20 @@ export class Show {
     this.skipShown = false;
     this.finishOrder = 0;
     this.winner = null;
+    for (const e of this.entities) {
+      e.visible = false; e.active = false; e.ghost = false; e.qualified = false; e.frozen = true;
+      e.wob.root.visible = false; e.respawnT = 0; e.releaseGrab();
+    }
+    // show the new level from the spawn while it warms up behind the overlay
+    if (L.spawns[0]) { const sp = L.spawns[0]; G.cam.setYaw(sp.yaw || 0, 0.32); G.camera.position.copy(sp.pos).add(_v.set(0, 4, -8)); G.camera.lookAt(sp.pos); }
+    this.phase = 'loading';
+  }
+
+  // Place everyone on the start line and play the intro fly-through.
+  beginRound() {
+    const L = this.level;
+    const def = this.roundDef;
+    const alive = this.remaining();
     // place participants
     const spawns = shuffle(L.spawns.slice());
     // player gets a front-ish spawn on first round for good feel
@@ -164,7 +198,7 @@ export class Show {
     G.cam.setYaw(this.player.active ? this.player.yaw : (L.spawnYaw ?? 0), 0.32);
     this.phase = 'intro';
     this.phaseT = 0;
-    if (L.introPath) G.cam.playPath(L.introPath, L.introLook, 4.6, () => this.endIntro());
+    if (L.introPath) G.cam.playPath(L.introPath, L.introLook, 3.4, () => this.endIntro());
     else this.endIntro();
     G.audio.playMusic(def.music || 'race');
     G.audio.setIntensity(0.85);
@@ -280,9 +314,18 @@ export class Show {
 
     // visuals
     const camPos = G.camera.position;
+    const lodK = G.gfx.lodScale || 1;
+    // full detail only up close (mid LOD is visually identical beyond ~3 m), low-poly beyond ~16 m
+    const l0 = 4.5 * lodK, l1 = 16 * lodK;
+    const shadowsOn = G.gfx.charShadows !== false;
     for (const e of ents) {
       if (!e.visible) { e.wob.root.visible = false; continue; }
       const d2 = e.pos.distanceToSquared(camPos);
+      // geometry LOD with a little hysteresis so meshes don't flicker between levels
+      const d = Math.sqrt(d2), cur = e.wob.lod;
+      const lod = d < l0 + (cur === 0 ? 1 : -0.5) ? 0 : d < l1 + (cur <= 1 ? 2 : -2) ? 1 : 2;
+      e.wob.setLod(e.isPlayer && d < 25 ? 0 : lod);
+      e.wob.setShadow(shadowsOn);
       // light LOD: far characters animate at lower rate
       e._animAcc = (e._animAcc || 0) + dt;
       const far = d2 > 60 * 60;
@@ -592,18 +635,38 @@ export class Show {
     const out = p.eliminated;
     const nextIdx = this.roundIdx + 1;
     const showOver = out || this.roundDef.final || nextIdx >= this.plan.length;
-    this.phaseT = showOver ? 0.01 : 0.01;
+    this.phaseT = 0.01;
     this._showOver = showOver;
+    // knocked out before the final: offer one second chance per show (free on a new player's first shows)
+    if (out && !this.roundDef.final && nextIdx < this.plan.length && !this.reviveUsed) {
+      this.phase = 'revive';
+      this.reviveUsed = true;
+      const free = (G.save.data.stats.shows || 0) <= 2;
+      const nextDef = LEVELS[this.plan[nextIdx]];
+      G.ui.secondChance({ round: nextIdx + 1, total: this.plan.length, next: nextDef, free }, async () => {
+        const ok = free ? true : await G.app.rewardedAd();
+        if (ok) this.revivePlayer();
+        return ok;
+      }, () => { this.phase = 'results'; this.phaseT = 0; });
+    }
+  }
+
+  revivePlayer() {
+    const p = this.player;
+    p.eliminated = false; p.out = false; p.qualified = false;
+    this.playerOut = false;
+    this._showOver = false;
+    this.rewards.revived = true;
+    G.audio.play('qualify');
+    this.phase = 'results';
+    this.phaseT = 0;
   }
 
   afterResults() {
     if (this._showOver) { this.endShow(); return; }
     this.roundIdx++;
     if (this.roundIdx === this.plan.length - 1) { this.rewards.reachedFinal = true; G.save.track('final', 1); G.save.data.stats.finals++; }
-    const nextId = this.plan[this.roundIdx];
-    this.phase = 'transition';
-    const remaining = this.remaining().length;
-    G.ui.roundTransition({ round: this.roundIdx + 1, total: this.plan.length, next: LEVELS[nextId], remaining, pool: Object.values(LEVELS) }, () => this.loadRound(nextId));
+    this.transitionTo(this.roundIdx);
   }
 
   endShow() {
@@ -614,6 +677,7 @@ export class Show {
     const st = save.data.stats;
     if (R.won) { st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); } else st.streak = 0;
     save.data.firstPlay = false;
+    updateDifficulty(R, this.roundIdx + 1);
     const levelBefore = save.data.level;
     const xpBefore = save.data.xp;
     const gained = save.addXP(R.xp);
@@ -680,8 +744,8 @@ export class Show {
   }
 
   updateShadows() {
-    const hi = G.gfx.quality !== 'low';
-    for (const e of this.entities) e.wob.setShadow(hi);
+    const on = G.gfx.charShadows !== false;
+    for (const e of this.entities) e.wob.setShadow(on);
   }
 
   dispose() {

@@ -1,5 +1,7 @@
 // Procedural skinned "Wobbler" jelly character: one SkinnedMesh, one draw call, limbs welded to the body via skin weights.
 import * as THREE from 'three';
+import { PhysMat, TIER } from '../gfx/tier.js';
+import { SHADOW_LAYER } from '../gfx/renderer.js';
 import { smoothstep, lerp } from '../core/utils.js';
 
 // ---------- Body profile (tall jelly bean / egg) ----------
@@ -19,15 +21,16 @@ export const BODY_BOT = CY - HB;
 const REF_H = 0.8;
 export const Y_SCALE = (CY + HT - BODY_BOT) / REF_H;
 export function mapY(y) { return BODY_BOT + (y - 0.24) * Y_SCALE; }
-const PROFILE = [];
-{
-  const N = 44;
+function makeProfile(N) {
+  const out = [];
   for (let i = 0; i <= N; i++) {
     const th = -Math.PI / 2 + (i / N) * Math.PI;
     const p = profileAt(Math.sin(th));
-    PROFILE.push(new THREE.Vector2(Math.max(p.r, 0.0005), p.y));
+    out.push(new THREE.Vector2(Math.max(p.r, 0.0005), p.y));
   }
+  return out;
 }
+const PROFILE = makeProfile(44);
 export function bodyRadiusAt(y) {
   if (y <= PROFILE[0].y) return 0;
   for (let i = 1; i < PROFILE.length; i++) {
@@ -139,9 +142,9 @@ function bodyWeights(v) {
 }
 
 // Tapered tube with rounded caps along a polyline/curve given by points (with radii)
-export function tube(points, radii, radial = 16, capRings = 6) {
+export function tube(points, radii, radial = 16, capRings = 6, segMul = 1) {
   const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
-  const segs = Math.max(8, points.length * 6);
+  const segs = Math.max(Math.round(8 * segMul), Math.round(points.length * 6 * segMul));
   const frames = curve.computeFrenetFrames(segs, false);
   const P = [], N = [], UV = [], T = [], I = [];
   const rad = (t) => {
@@ -213,13 +216,21 @@ export function surfacePoint(x, y, out = new THREE.Vector3(), push = 0) {
   return { p: out, n };
 }
 
-let SHARED_GEO = null;
-export function getWobblerGeometry() {
-  if (SHARED_GEO) return SHARED_GEO;
+// Level of detail: 0 = close-up (full), 1 = mid distance, 2 = far away. Same attributes and skinning, so a
+// SkinnedMesh can swap between them freely.
+const LOD_SPEC = [
+  { lathe: 64, prof: PROFILE, tube: 16, cap: 5, seg: 1, palm: [20, 14], thumb: [12, 10], shoe: [22, 14], eye: [30, 22], mouth: [14, 10] },
+  { lathe: 28, prof: makeProfile(22), tube: 9, cap: 3, seg: 0.5, palm: [10, 7], thumb: [6, 5], shoe: [10, 7], eye: [14, 10], mouth: [8, 5] },
+  { lathe: 14, prof: makeProfile(11), tube: 6, cap: 2, seg: 0.34, palm: [6, 4], thumb: [4, 3], shoe: [6, 4], eye: [8, 6], mouth: [4, 3] },
+];
+const SHARED_LODS = [];
+export function getWobblerGeometry(detail = 0) {
+  if (SHARED_LODS[detail]) return SHARED_LODS[detail];
+  const D = LOD_SPEC[detail];
   const acc = new Acc();
 
   // Body (part 0) - lathe with seam at the back
-  const body = new THREE.LatheGeometry(PROFILE, 64, Math.PI, Math.PI * 2);
+  const body = new THREE.LatheGeometry(D.prof, D.lathe, Math.PI, Math.PI * 2);
   acc.addGeo(body, 0, bodyWeights);
 
   // Arms (part 4) + mitten hands (part 1)
@@ -227,7 +238,7 @@ export function getWobblerGeometry() {
     const A = ARM[s];
     const side = s === 1 ? 'L' : 'R';
     const pts = [A.P0, A.pivot.clone().lerp(A.elbow, 0.5), A.elbow, A.wrist];
-    const g = tube(pts, [0.098, 0.094, 0.086, 0.078], 16, 5);
+    const g = tube(pts, [0.098, 0.094, 0.086, 0.078], D.tube, D.cap, D.seg);
     acc.addGeo(g, 4, (v) => {
       const d = v.clone().sub(A.pivot).dot(A.dir);
       const t0 = smoothstep(-0.08, 0.03, d);
@@ -236,10 +247,10 @@ export function getWobblerGeometry() {
     });
     // mitten: palm + thumb
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), A.dir.clone().multiplyScalar(s));
-    const palm = ellipsoid(A.hand, new THREE.Vector3(0.108, 0.098, 0.1), q, 20, 14);
+    const palm = ellipsoid(A.hand, new THREE.Vector3(0.108, 0.098, 0.1), q, D.palm[0], D.palm[1]);
     acc.addGeo(palm, 1, () => [['hand' + side, 1]]);
     const thumbC = A.hand.clone().add(new THREE.Vector3(-0.01 * s, 0.035, 0.078));
-    const thumb = ellipsoid(thumbC, new THREE.Vector3(0.042, 0.05, 0.042), null, 12, 10);
+    const thumb = ellipsoid(thumbC, new THREE.Vector3(0.042, 0.05, 0.042), null, D.thumb[0], D.thumb[1]);
     acc.addGeo(thumb, 1, () => [['hand' + side, 1]]);
   }
 
@@ -247,14 +258,14 @@ export function getWobblerGeometry() {
   for (const s of [1, -1]) {
     const L = LEG[s];
     const side = s === 1 ? 'L' : 'R';
-    const g = tube([L.top, L.hip, L.knee, L.ankle], [0.105, 0.1, 0.094, 0.088], 16, 4);
+    const g = tube([L.top, L.hip, L.knee, L.ankle], [0.105, 0.1, 0.094, 0.088], D.tube, Math.min(4, D.cap), D.seg);
     acc.addGeo(g, 5, (v) => {
       const y = v.y;
       const tA = smoothstep(0.38, 0.31, y);
       const tB = smoothstep(0.25, 0.19, y);
       return [['body', 1 - tA], ['thigh' + side, tA * (1 - tB)], ['shin' + side, tA * tB]];
     });
-    const shoe = ellipsoid(L.foot, new THREE.Vector3(0.118, 0.08, 0.165), null, 22, 14);
+    const shoe = ellipsoid(L.foot, new THREE.Vector3(0.118, 0.08, 0.165), null, D.shoe[0], D.shoe[1]);
     // flatten the sole a bit
     const p = shoe.attributes.position;
     for (let i = 0; i < p.count; i++) { if (p.getY(i) < 0.03) p.setY(i, lerp(p.getY(i), 0.03, 0.55)); }
@@ -271,7 +282,7 @@ export function getWobblerGeometry() {
       new THREE.Vector3(0.07, BODY_TOP + 0.15, 0.09),
       new THREE.Vector3(0.105, BODY_TOP + 0.11, 0.1),
     ];
-    const g = tube(pts, [0.07, 0.06, 0.045, 0.034, 0.03], 14, 5);
+    const g = tube(pts, [0.07, 0.06, 0.045, 0.034, 0.03], Math.max(5, D.tube - 2), D.cap, D.seg);
     acc.addGeo(g, 3, () => [['head', 1]]);
   }
 
@@ -279,7 +290,7 @@ export function getWobblerGeometry() {
   for (const s of [1, -1]) {
     const ex = 0.158 * s, ey = mapY(0.748);
     const { p, n } = surfacePoint(ex, ey, new THREE.Vector3(), -0.034);
-    const g = new THREE.SphereGeometry(1, 30, 22);
+    const g = new THREE.SphereGeometry(1, D.eye[0], D.eye[1]);
     const uv = g.attributes.uv, pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) * 0.5 + 0.5, pos.getY(i) * 0.5 + 0.5);
     // orientation: face along surface normal (softened tilt)
@@ -291,7 +302,7 @@ export function getWobblerGeometry() {
 
   // Mouth (part 7): conforming patch on the body surface
   {
-    const nx = 14, ny = 10;
+    const nx = D.mouth[0], ny = D.mouth[1];
     const P = [], N = [], UV = [], I = [];
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const u = i / nx * 2 - 1, v = j / ny * 2 - 1;
@@ -310,10 +321,16 @@ export function getWobblerGeometry() {
     acc.addGeo(g, 7, bodyWeights);
   }
 
-  SHARED_GEO = acc.build();
-  SHARED_GEO.userData.shared = true;
-  return SHARED_GEO;
+  const geo = acc.build();
+  geo.userData.shared = true;
+  SHARED_LODS[detail] = geo;
+  return geo;
 }
+
+
+// generous fixed bounds (covers dives, flails and hats) so skinned characters can be frustum culled cheaply
+const WOB_BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 1.35);
+const WOB_BOX = new THREE.Box3(new THREE.Vector3(-1.2, -0.5, -1.2), new THREE.Vector3(1.2, 2.2, 1.2));
 
 // ---------- Jelly skin shader (pattern + procedural eyes/mouth + rim glow) ----------
 const GLSL_COMMON = /* glsl */`
@@ -588,10 +605,10 @@ export function createSkinMaterial() {
     uRough: { value: 0.32 }, uMetal: { value: 0 }, uHit: { value: 0 },
     uLook: { value: new THREE.Vector2(0, 0) },
   };
-  const mat = new THREE.MeshPhysicalMaterial({
+  const mat = PhysMat({
     color: '#ffffff', roughness: 0.32, metalness: 0, clearcoat: 0.85, clearcoatRoughness: 0.14,
-    sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: 1.0,
-  });
+    ...(TIER.sheen ? { sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffffff') } : {}), envMapIntensity: 1.0,
+  }, TIER.skinPhys);
   mat.userData.u = u;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
@@ -618,8 +635,19 @@ export function createWobblerMesh() {
   mesh.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
   mesh.bind(skeleton);
-  mesh.castShadow = true;
+  mesh.castShadow = false;
   mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  return { mesh, bones: map, material: mat, u: mat.userData.u };
+  mesh.boundingSphere = WOB_BOUNDS.clone();
+  mesh.boundingBox = WOB_BOX.clone();
+  mesh.frustumCulled = true;
+  // Shadow stand-in: the low-poly LOD on the same skeleton, on a layer only the sun's shadow camera renders.
+  // Shadow maps can't show the difference and it is ~12x fewer triangles than the full body.
+  const shadow = new THREE.SkinnedMesh(getWobblerGeometry(2), mat);
+  shadow.bind(skeleton, mesh.bindMatrix);
+  shadow.layers.set(SHADOW_LAYER);
+  shadow.castShadow = true; shadow.receiveShadow = false;
+  shadow.boundingSphere = WOB_BOUNDS.clone();
+  shadow.boundingBox = WOB_BOX.clone();
+  mesh.add(shadow);
+  return { mesh, shadow, bones: map, material: mat, u: mat.userData.u };
 }

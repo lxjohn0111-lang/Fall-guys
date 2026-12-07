@@ -1,8 +1,11 @@
 // Instanced particle effects: confetti, dust puffs, goo splashes, sparkles, poofs
 import * as THREE from 'three';
+import { PhysMat } from './tier.js';
 
 const COLORS = ['#ff5fa2', '#ffd23f', '#3fd0ff', '#8be04e', '#9b6bff', '#ff8a3d', '#ffffff', '#ff4d5e'];
 
+// Live particles are kept packed at the front of the instance buffer and only those are drawn
+// (drawing every pooled instance at scale 0 used to cost ~85k triangles per frame for nothing).
 class Pool {
   constructor(scene, geo, mat, max) {
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
@@ -10,36 +13,45 @@ class Pool {
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
     this.max = max;
+    this.n = 0; // live particles occupy [0, n)
     this.p = [];
-    for (let i = 0; i < max; i++) this.p.push({ alive: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), rot: new THREE.Euler(), spin: new THREE.Vector3(), life: 0, age: 0, size: 1, grav: 0, drag: 0, kind: 0 });
+    for (let i = 0; i < max; i++) this.p.push({ pos: new THREE.Vector3(), vel: new THREE.Vector3(), rot: new THREE.Euler(), spin: new THREE.Vector3(), life: 0, age: 0, size: 1, grav: 0, drag: 0, kind: 0 });
     this.idx = 0;
     const c = new THREE.Color('#ffffff');
     for (let i = 0; i < max; i++) this.mesh.setColorAt(i, c);
-    this.mesh.count = max;
+    this.mesh.count = 0;
+    this.mesh.visible = false;
     scene.add(this.mesh);
-    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3();
-    this.hide();
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._c = new THREE.Color();
   }
-  hide() { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < this.max; i++) this.mesh.setMatrixAt(i, z); this.mesh.instanceMatrix.needsUpdate = true; }
   spawn(o) {
-    const i = this.idx; this.idx = (this.idx + 1) % this.max;
+    let i;
+    if (this.n < this.max) i = this.n++;
+    else { i = this.idx; this.idx = (this.idx + 1) % this.max; } // full: recycle the oldest slots
     const p = this.p[i];
-    p.alive = true; p.age = 0; p.life = o.life; p.size = o.size; p.grav = o.grav ?? 0; p.drag = o.drag ?? 0; p.kind = o.kind || 0;
+    p.age = 0; p.life = o.life; p.size = o.size; p.grav = o.grav ?? 0; p.drag = o.drag ?? 0; p.kind = o.kind || 0;
     p.pos.copy(o.pos); p.vel.copy(o.vel);
     p.rot.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     p.spin.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
-    if (o.color) this.mesh.setColorAt(i, o.color);
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.mesh.setColorAt(i, o.color || this._c.set('#ffffff'));
+    this.mesh.instanceColor.needsUpdate = true;
     return p;
   }
   update(dt, scaleFn) {
-    let any = false;
-    for (let i = 0; i < this.max; i++) {
+    const was = this.n;
+    for (let i = 0; i < this.n;) {
       const p = this.p[i];
-      if (!p.alive) continue;
-      any = true;
       p.age += dt;
-      if (p.age >= p.life) { p.alive = false; this._m.makeScale(0, 0, 0); this.mesh.setMatrixAt(i, this._m); continue; }
+      if (p.age >= p.life) {
+        // move the last live particle (not yet updated this frame) into this slot and process it next
+        const last = --this.n;
+        if (i !== last) {
+          this.p[i] = this.p[last]; this.p[last] = p;
+          this.mesh.getColorAt(last, this._c); this.mesh.setColorAt(i, this._c);
+          this.mesh.instanceColor.needsUpdate = true;
+        }
+        continue;
+      }
       p.vel.y -= p.grav * dt;
       if (p.drag) p.vel.multiplyScalar(Math.exp(-p.drag * dt));
       p.pos.addScaledVector(p.vel, dt);
@@ -50,9 +62,12 @@ class Pool {
       this._s.set(s, s, s);
       this._m.compose(p.pos, this._q, this._s);
       this.mesh.setMatrixAt(i, this._m);
+      i++;
     }
-    if (any || this._wasAny) this.mesh.instanceMatrix.needsUpdate = true;
-    this._wasAny = any;
+    if (this.idx >= this.n) this.idx = 0;
+    this.mesh.count = this.n;
+    this.mesh.visible = this.n > 0;
+    if (this.n || was) this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -66,7 +81,7 @@ export class FX {
     const puffMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.25, flatShading: false });
     this.puffs = new Pool(scene, puffGeo, puffMat, 220);
     const dropGeo = new THREE.SphereGeometry(0.3, 10, 8);
-    const dropMat = new THREE.MeshPhysicalMaterial({ roughness: 0.1, clearcoat: 1, emissive: '#000000' });
+    const dropMat = PhysMat({ roughness: 0.1, clearcoat: 1, emissive: '#000000' });
     this.drops = new Pool(scene, dropGeo, dropMat, 320);
     const starShape = new THREE.Shape();
     for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.12 : 0.3; const a = i / 10 * Math.PI * 2 + Math.PI / 2; if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r); }

@@ -1,5 +1,6 @@
 // Sky, lighting, slime sea, clouds, floating candy islands, balloons & blimp
 import * as THREE from 'three';
+import { PhysMat } from './tier.js';
 import { Builder } from './builder.js';
 import { M } from './materials.js';
 import { slimeNormal, textTexture } from './textures.js';
@@ -96,7 +97,7 @@ export class Environment {
     const nm = slimeNormal();
     nm.repeat.set(40, 40);
     this.seaNormal = nm;
-    const mat = new THREE.MeshPhysicalMaterial({
+    const mat = PhysMat({
       color: '#ff4fa8', roughness: 0.18, metalness: 0.0, clearcoat: 0.7, clearcoatRoughness: 0.12,
       normalMap: nm, normalScale: new THREE.Vector2(0.45, 0.45), sheen: 0.25, sheenColor: new THREE.Color('#ffd0ea'), envMapIntensity: 0.45,
     });
@@ -118,7 +119,7 @@ export class Environment {
     this.root.add(this.sea);
     // bubbles popping on the goo
     const bgeo = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-    this.bubbles = new THREE.InstancedMesh(bgeo, new THREE.MeshPhysicalMaterial({ color: '#ff8fc8', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 }), 70);
+    this.bubbles = new THREE.InstancedMesh(bgeo, PhysMat({ color: '#ff8fc8', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 }), 70);
     this.bubbleData = [];
     for (let i = 0; i < 70; i++) this.bubbleData.push({ x: 0, z: 0, t: Math.random() * 3, life: 1 + Math.random() * 2, s: 0.3 + Math.random() * 1.2 });
     this.root.add(this.bubbles);
@@ -127,7 +128,9 @@ export class Environment {
   _buildClouds() {
     const R = rng(1234);
     const b = new Builder();
-    const geo = new THREE.IcosahedronGeometry(1, 3);
+    // far puffs are hundreds of metres away: a low-poly sphere with smooth normals reads the same
+    const geo = new THREE.IcosahedronGeometry(1, 1);
+    const geoNear = new THREE.IcosahedronGeometry(1, 2);
     for (let i = 0; i < 34; i++) {
       const ang = (i / 34) * Math.PI * 2 + R() * 0.15;
       const dist = 260 + R() * 260;
@@ -146,7 +149,7 @@ export class Environment {
       const sc = 6 + R() * 8;
       for (let k = 0; k < 6; k++) {
         const r = sc * (0.5 + R() * 0.6);
-        b.add(geo, 'cloud', [cx + (R() - 0.5) * sc * 3, -18 - R() * 8, cz + (R() - 0.5) * sc * 1.5], [0, 0, 0], [r, r * 0.6, r]);
+        b.add(geoNear, 'cloud', [cx + (R() - 0.5) * sc * 3, -18 - R() * 8, cz + (R() - 0.5) * sc * 1.5], [0, 0, 0], [r, r * 0.6, r]);
       }
     }
     this.clouds = b.build('clouds', { castShadow: false, receiveShadow: false });
@@ -209,11 +212,11 @@ export class Environment {
   }
 
   _buildBalloons() {
-    const geo = new THREE.SphereGeometry(1, 20, 14);
+    const geo = new THREE.SphereGeometry(1, 14, 10);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setY(i, y * (y < 0 ? 1.25 : 1.1)); const k = y < -0.6 ? 0.85 : 1; pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k); }
     geo.computeVertexNormals();
-    const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.5 });
+    const mat = PhysMat({ roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.5 });
     const N = 60;
     this.balloons = new THREE.InstancedMesh(geo, mat, N);
     this.balloonData = [];
@@ -274,7 +277,7 @@ export class Environment {
     this.hemi.color.set(th.sky); this.hemi.groundColor.set(th.ground); this.hemi.intensity = th.hemiI;
     this.scene.fog.color.set(th.fog);
     this.seaMat.color.set(th.slime);
-    this.seaMat.sheenColor.set(th.slime).lerp(new THREE.Color('#ffffff'), 0.5);
+    if (this.seaMat.sheenColor) this.seaMat.sheenColor.set(th.slime).lerp(new THREE.Color('#ffffff'), 0.5);
     if (this.seaMat.userData.sh) this.seaMat.userData.sh.uniforms.uDeep.value.set(th.slimeDeep);
     else this._pendingDeep = th.slimeDeep;
     this.bubbles.material.color.set(th.slime).lerp(new THREE.Color('#ffffff'), 0.35);
@@ -395,11 +398,16 @@ export class Environment {
     this.blimp.rotation.y = -ba;
   }
 
-  setShadowQuality(size, enabled) {
-    this.sun.castShadow = enabled;
-    if (this.sun.shadow.mapSize.x !== size) {
-      this.sun.shadow.mapSize.set(size, size);
-      if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
+  // Shadow resolution and coverage. The sun always casts (toggling it would force every shader to recompile).
+  setShadowQuality(size, extent = 38) {
+    const sh = this.sun.shadow, sc = sh.camera;
+    if (sc.right !== extent) {
+      sc.left = -extent; sc.right = extent; sc.top = extent; sc.bottom = -extent;
+      sc.updateProjectionMatrix();
+    }
+    if (sh.mapSize.x !== size) {
+      sh.mapSize.set(size, size);
+      if (sh.map) { sh.map.dispose(); sh.map = null; }
     }
   }
 }

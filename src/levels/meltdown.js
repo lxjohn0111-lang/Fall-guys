@@ -1,5 +1,6 @@
 // Melt Down - final: layers of jelly cubes melt after being touched. Last Wobbler standing wins.
 import * as THREE from 'three';
+import { PhysMat } from '../gfx/tier.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { V, bouncePad, lampPost } from './kit.js';
 import { G } from '../core/globals.js';
@@ -32,7 +33,7 @@ export default {
         const rr = ly.r * (0.9 + 0.1 * Math.cos(a * 6));
         if (Math.hypot(x, z) <= rr) cells.push([x, z]);
       }
-      const mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.5, sheenColor: new THREE.Color(ly.col).lerp(new THREE.Color('#ffffff'), 0.5) });
+      const mat = PhysMat({ color: '#ffffff', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.5, sheenColor: new THREE.Color(ly.col).lerp(new THREE.Color('#ffffff'), 0.5) });
       const im = new THREE.InstancedMesh(geo, mat, cells.length);
       im.castShadow = true; im.receiveShadow = true;
       const base = new THREE.Color(ly.col);
