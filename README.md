@@ -14,7 +14,7 @@ way through elimination rounds until one of them takes the crown.
   only appear after you leave a show.
 - **Full shows:** 4 rounds per show (race → race/points → survival/points → final). 40 players
   (32 on mobile), shrinking every round until a single winner takes the crown.
-- **20 rounds** across 7 visual vibes (each with its own sky, lighting, sea, island scenery, ambient particles and music):
+- **30 rounds** across 18 visual vibes (each with its own sky, lighting, sea, island scenery, ambient particles and music):
   | Round | Type | Vibe | Highlights |
   |---|---|---|---|
   | Jelly Jog | Race | Candy day | poppers, spinner field, sliders, hammer bridges, conveyor + balls, bounce pads, spinning bridges |
@@ -28,17 +28,34 @@ way through elimination rounds until one of them takes the crown.
   | Jungle Jam | Race | Tropical jungle | coconut climb, vine swings, chomper plants, river rafts, log rollers |
   | Cosmic Hop | Race | Outer space | orbiting asteroids, low-gravity leaps, UFO tractor beam, space lasers, meteors |
   | Carnival Chaos | Race | Night carnival | carousel, whack mallets, bumper cars, duck pond, popping balloon stairs |
+  | Toy Factory | Race | Factory | checkerboard treadmills, crushers, flip tiles, battering rams, side belts, piston stairs, trapdoors, jump ropes |
+  | Pinball Palace | Race | Arcade | pinball flippers, hopping jellies, tetherballs, cannon alley, swinging bridges, flip tiles |
+  | Coral Chaos | Race | Under the sea (bubbles) | tetherballs, bubble lift, seesaws, jellies, current belts, clam trapdoors, flip tiles, cannons |
+  | Thunder Run | Race | Thunderstorm (rain, lightning) | battering rams, revolving doors, seesaws, jump ropes, flip tiles, cannons, trapdoors, crushers |
+  | Bake-Off Dash | Race | Bakery | treadmills, dough presses, sprinkle-colour tiles, spatula flippers, whisk doors, jellies, piston stairs |
+  | Toybox Tumble | Race | Toybox | colour tiles, hoppers, flip tiles, rams, swinging bridges, cannons, side belts, tetherballs, jump ropes |
   | Whirligig | Survival | Twilight | spinning turntable, accelerating sweepers, breaking outer ring |
   | Ball Bash | Survival | Sunset | six candy cannons fire (mega) balls across the arena |
   | Rising Tide | Survival | Lagoon | climb the spiral tower while the goo rises; sweeper arms circle the tower |
   | Star Scramble | Points | Twilight | collect stars (gold = 3); falling drops your stars |
   | Spotlight Scramble | Points | Neon stage | score by standing in the roaming spotlight; lasers and bumper cars in the way |
+  | Trapdoor Tumble | Survival | Toybox | the whole floor is trapdoors opening in patterns (checker, stripes, rings, quadrants); hopping jellies |
+  | Color Clash | Survival | Arcade | the cube calls a colour, every other tile drops; side cannons; 3 → 5 colours as it speeds up |
   | Melt Down | Final | Sunset | five layers of melting jelly cubes; last one standing wins |
   | Crown Climb | Final | Golden | ~340 m marathon to the crown |
   | Royal Gauntlet | Final | Twilight | ~420 m: nearly every obstacle in the show |
   | Meteor Summit | Final | Volcano | ~380 m climb through meteors, fire and lava to the crown |
-- **Course composer** (`src/levels/sections.js`): chainable obstacle sections that each build their own geometry,
-  bot route and respawn checkpoints, so new long courses are quick to assemble.
+  | Crown Factory | Final | Factory | every factory machine switched on, then a conveyor climb to the crown |
+  | Storm Spire | Final | Thunderstorm | doors, trapdoors, crushers, colour tiles, bubbles, cannons and piston stairs up the spire |
+- **Course composer** (`src/levels/sections.js`, `sections2.js`, `sections3.js`): chainable obstacle sections that each
+  build their own geometry, bot route and respawn checkpoints, so new long courses are quick to assemble.
+  `kit3.js` adds 17 newer obstacle prefabs: flip tiles, trapdoors, jump ropes, tetherballs, battering rams,
+  pinball flippers, revolving doors, crushers, cannons, hoppers, piston columns, seesaws, swinging platforms,
+  bubble lifts, conveyor belts and colour tiles with a signal cube. Warning shakes are visual only, so a
+  shaking floor never flings you.
+- **Fresh maps every show:** the play history is saved, and each round is drawn from the least recently played
+  30% of its pool (maps you've never played come first). In a 2000-show simulation the same map never came
+  up twice in a row, and a map usually returns only after ~25 rounds.
 - **Wobblers:** tall jelly-bean shaped, procedurally modeled **skinned** characters. Body, arms, mitten hands, legs, shoes
   and sprout are one welded mesh driven by a 17-bone skeleton, so limbs always stay attached. Shader-drawn
   eyes with eyelids, blinking, happy, angry and dizzy expressions, plus an animated mouth. Jelly
@@ -155,6 +172,6 @@ src/
   char/                skinned Wobbler model + jelly shader, animation, skins, accessories
   game/                physics, character controller, bots, camera, show (round flow), lobby,
                        retention (playtime gifts, adaptive difficulty)
-  levels/              level kit (obstacle prefabs) + the 7 rounds
+  levels/              level kits (obstacle prefabs), course sections + the 30 rounds
   ui/                  DOM UI (HUD, menus, wardrobe, daily, results) and skin thumbnails
 ```

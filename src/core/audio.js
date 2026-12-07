@@ -15,6 +15,11 @@ const TRACKS = {
   lava: { bpm: 138, seed: 666, key: 52, prog: [[0, 'm'], [1, 'M'], [0, 'm'], [10, 'M'], [8, 'M'], [7, 'M'], [5, 'm'], [7, 'M']], swing: 0.0, drums: 'drive', lead: 'pluck' },
   jungle: { bpm: 118, seed: 808, key: 62, prog: [[0, 'M'], [5, 'M'], [7, 'M'], [5, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M']], swing: 0.16, drums: 'bouncy', lead: 'pluck' },
   space: { bpm: 108, seed: 909, key: 60, prog: [[0, 'M'], [11, 'm'], [9, 'm'], [5, 'M'], [2, 'm'], [7, 'M'], [4, 'm'], [7, 'M']], swing: 0.0, drums: 'soft', lead: 'whistle' },
+  factory: { bpm: 130, seed: 1414, key: 60, prog: [[0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [9, 'm'], [5, 'M'], [2, 'm'], [7, 'M']], swing: 0.0, drums: 'bouncy', lead: 'square' },
+  ocean: { bpm: 112, seed: 1201, key: 62, prog: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M'], [4, 'm'], [5, 'M'], [7, 'M']], swing: 0.14, drums: 'soft', lead: 'pluck' },
+  storm: { bpm: 146, seed: 1313, key: 55, prog: [[0, 'm'], [10, 'M'], [8, 'M'], [7, 'M'], [0, 'm'], [3, 'M'], [5, 'm'], [7, 'M']], swing: 0.0, drums: 'drive', lead: 'square' },
+  bakery: { bpm: 122, seed: 1515, key: 67, prog: [[0, 'M'], [4, 'm'], [5, 'M'], [7, 'M'], [0, 'M'], [9, 'm'], [2, 'm'], [7, 'M']], swing: 0.16, drums: 'bouncy', lead: 'whistle' },
+  arcade: { bpm: 136, seed: 1616, key: 57, prog: [[0, 'm'], [8, 'M'], [10, 'M'], [7, 'M'], [0, 'm'], [5, 'm'], [10, 'M'], [7, 'M']], swing: 0.0, drums: 'drive', lead: 'pluck' },
   carnival: { bpm: 134, seed: 404, key: 65, prog: [[0, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [2, 'm'], [7, 'M'], [0, 'M'], [7, 'M']], swing: 0.18, drums: 'bouncy', lead: 'whistle' },
 };
 

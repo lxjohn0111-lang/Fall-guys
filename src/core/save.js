@@ -36,6 +36,8 @@ function defaultData() {
     spin: { day: null, used: 0 },
     firstPlay: true,
     seenTips: {},
+    played: {}, // level id -> play sequence number (map rotation)
+    playSeq: 0,
   };
 }
 
@@ -144,6 +146,15 @@ export class Save {
       }
     }
     // save lazily (batched) to avoid hammering storage
+    this._dirty = true;
+  }
+
+  // remember when a map was last played so the rotation can avoid repeats (saved with the next batch)
+  markPlayed(id) {
+    const d = this.data;
+    if (!d.played || typeof d.played !== 'object') d.played = {};
+    d.playSeq = (d.playSeq || 0) + 1;
+    d.played[id] = d.playSeq;
     this._dirty = true;
   }
 

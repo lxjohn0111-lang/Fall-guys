@@ -89,27 +89,34 @@ export class Bot {
       const off = this.offsetFor(i) * node.w;
       this.target.copy(node.p).addScaledVector(lat, off);
     }
+    // gated node (timed floors): hold on a safe spot until the node says it's safe to go
+    const gated = node.gate ? !node.gate(e) : false;
+    if (gated) {
+      const h = node.holdAt ? node.holdAt(e) : null;
+      if (h) this.target.set(h[0], node.p.y, h[1]); else this.target.copy(e.pos);
+    }
     // advance when passing node plane
     _v.subVectors(e.pos, node.p);
     const along = _v.x * _dir.x + _v.z * _dir.z;
     const vertOk = e.pos.y > node.p.y - 2.5;
     const holding = node.holdUntilY !== undefined && e.pos.y < node.holdUntilY;
     const landedOk = e.grounded || along > 2.5 || !node.lanes;
-    if (!holding && landedOk && ((along > -0.6 && vertOk) || (Math.hypot(_v.x, _v.z) < 1.4 && vertOk))) {
+    if (!holding && !gated && landedOk && ((along > -0.6 && vertOk) || (Math.hypot(_v.x, _v.z) < 1.4 && vertOk))) {
       if (this.wp < path.length - 1) this.wp++;
     }
     // progress metric
     const segLen = node.cum - prev.cum;
     const prog = prev.cum + clamp(segLen + along, 0, segLen);
     e.progress = Math.max(e.progress * 0.0 + prog, 0);
-    if (prog > this.bestProg + 0.4) { this.bestProg = prog; this.stuckT = 0; } else this.stuckT += tdt;
+    if (prog > this.bestProg + 0.4 || gated) { this.bestProg = Math.max(this.bestProg, prog); this.stuckT = 0; } else this.stuckT += tdt;
 
     // steer
     _v.subVectors(this.target, e.pos); _v.y = 0;
     let dist = _v.length();
     if (dist > 0.01) _v.divideScalar(dist);
+    if (gated && dist < 0.45) _v.set(0, 0, 0);
     // look ahead blend toward next node for smoother lines
-    if (i + 1 < path.length && dist < 4) {
+    if (!gated && i + 1 < path.length && dist < 4) {
       const nn = path[i + 1];
       _o.subVectors(nn.p, e.pos); _o.y = 0; _o.normalize();
       _v.lerp(_o, 0.35).normalize();
@@ -204,7 +211,7 @@ export class Bot {
       if (dd < 5.5 && dd > 2 && Math.abs(fz.y - e.pos.y) < 1.5) this.queueDive(0);
     }
     // random speed dives on long flats
-    if (e.grounded && Math.random() < 0.006 * this.skill) this.queueDive(0);
+    if (!gated && e.grounded && Math.random() < 0.006 * this.skill) this.queueDive(0);
 
     // ---- grab others for fun ----
     if (this.grabT <= 0 && Math.random() < this.grabbiness * 0.02 && others) {

@@ -20,6 +20,12 @@ export const THEMES = {
   jungle: { top: '#2a9aff', mid: '#9ff0d8', horizon: '#fff6c0', sun: '#fff2c8', sunI: 2.8, sky: '#c8f0ff', ground: '#6ac86a', hemiI: 0.8, fog: '#d6f5e0', slime: '#1fd0c0', slimeDeep: '#06604a', exposure: 0.96, sunDir: [0.5, 0.75, 0.3], decor: 'jungle', particles: 'fireflies' },
   space: { top: '#020208', mid: '#120a38', horizon: '#5a2ab0', sun: '#d8d0ff', sunI: 2.0, sky: '#8a7aff', ground: '#3a1a6a', hemiI: 0.85, fog: '#140a30', slime: '#3a1a8a', slimeDeep: '#05020f', seaGlow: '#7a4aff', seaGlowI: 0.45, exposure: 1.08, sunDir: [0.6, 0.5, -0.3], stars: true, decor: 'space', particles: 'dust', clouds: false, balloons: false },
   carnival: { top: '#0c0a3a', mid: '#3a2a8a', horizon: '#ff8a5a', sun: '#ffd0a0', sunI: 1.6, sky: '#8a7aff', ground: '#ff8a5a', hemiI: 0.95, fog: '#3a2a6a', slime: '#ff5fa2', slimeDeep: '#5a0a3a', seaGlow: '#ff3d8b', seaGlowI: 0.2, exposure: 1.08, sunDir: [-0.4, 0.6, 0.5], stars: true, decor: 'carnival', particles: 'motes', cloudCol: '#8a80c0' },
+  factory: { top: '#3d62b0', mid: '#9fc4ee', horizon: '#ffe4bc', sun: '#ffe6c4', sunI: 2.6, sky: '#c4dcff', ground: '#f0b070', hemiI: 0.8, fog: '#f4dcc0', slime: '#ffae1a', slimeDeep: '#8a4400', exposure: 0.96, sunDir: [-0.45, 0.7, 0.35] },
+  arcade: { top: '#0a0630', mid: '#2e1478', horizon: '#ff4fc8', sun: '#ffc0f0', sunI: 1.5, sky: '#7a5aff', ground: '#3fd0ff', hemiI: 1.0, fog: '#2a1260', slime: '#2a0a6a', slimeDeep: '#08021a', seaGlow: '#a02ae0', seaGlowI: 0.3, exposure: 1.08, sunDir: [0.35, 0.65, -0.45], stars: true, decor: 'neon', particles: 'motes', clouds: false, balloons: false },
+  ocean: { top: '#0b4a9a', mid: '#2aa6d8', horizon: '#aef6ff', sun: '#e8fbff', sunI: 2.3, sky: '#9feaff', ground: '#2a8aa8', hemiI: 0.95, fog: '#7ad6ea', slime: '#0e8ec0', slimeDeep: '#02305a', seaGlow: '#0a6aa0', seaGlowI: 0.12, exposure: 0.98, sunDir: [0.25, 0.85, 0.3], decor: 'reef', particles: 'bubbles', cloudCol: '#dff8ff' },
+  storm: { top: '#151530', mid: '#3c3c6a', horizon: '#8a86b8', sun: '#d8d8ff', sunI: 1.7, sky: '#8a90c8', ground: '#4a4a6a', hemiI: 1.0, fog: '#4c4c78', slime: '#5a3ac8', slimeDeep: '#120838', seaGlow: '#4a2ab0', seaGlowI: 0.12, exposure: 1.08, sunDir: [-0.35, 0.7, -0.4], decor: 'storm', particles: 'rain', cloudCol: '#6a6a8e', balloons: false, lightning: true },
+  bakery: { top: '#ff8ab8', mid: '#ffcfb4', horizon: '#fff3d6', sun: '#fff0d8', sunI: 2.6, sky: '#ffe0f0', ground: '#d8945a', hemiI: 0.8, fog: '#ffe2d0', slime: '#7a3a18', slimeDeep: '#2e1206', exposure: 0.95, sunDir: [0.4, 0.75, -0.3], particles: 'motes' },
+  toybox: { top: '#2f86ff', mid: '#9edcff', horizon: '#fff6d8', sun: '#fff4dc', sunI: 2.8, sky: '#c8ecff', ground: '#ffb0d0', hemiI: 0.78, fog: '#ffeede', slime: '#ff8a1a', slimeDeep: '#8a2a00', exposure: 0.94, sunDir: [0.5, 0.8, 0.2] },
   lagoon: { top: '#1a8aff', mid: '#8fe8ff', horizon: '#e8fff6', sun: '#fff8e0', sunI: 2.7, sky: '#c0f0ff', ground: '#7ad0a0', hemiI: 0.82, fog: '#d0f6f0', slime: '#18c8b8', slimeDeep: '#045a5a', exposure: 0.95, sunDir: [0.3, 0.8, -0.4], decor: 'jungle', particles: 'fireflies' },
 };
 
@@ -274,7 +280,7 @@ export class Environment {
     this.sunDir.set(...th.sunDir).normalize();
     u.uSunDir.value.copy(this.sunDir);
     this.sun.color.set(th.sun); this.sun.intensity = th.sunI;
-    this.hemi.color.set(th.sky); this.hemi.groundColor.set(th.ground); this.hemi.intensity = th.hemiI;
+    this.hemi.color.set(th.sky); this.hemi.groundColor.set(th.ground); this.hemi.intensity = th.hemiI; this._flash = 0;
     this.scene.fog.color.set(th.fog);
     this.seaMat.color.set(th.slime);
     if (this.seaMat.sheenColor) this.seaMat.sheenColor.set(th.slime).lerp(new THREE.Color('#ffffff'), 0.5);
@@ -314,7 +320,7 @@ export class Environment {
       this.root.add(this.parts);
     }
     this.parts.visible = !!kind;
-    const look = { snow: ['#ffffff', '#dff2ff', 0.5], embers: ['#ffb060', '#ff5a00', 2.4], fireflies: ['#f0ffb0', '#c8ff3a', 2.2], dust: ['#c8b8ff', '#8a6aff', 1.2], motes: ['#ffd0f8', '#ff3df0', 2.0] }[kind] || ['#ffffff', '#ffffff', 0];
+    const look = { bubbles: ['#e8fbff', '#7ae0ff', 0.7], rain: ['#cfd8ff', '#9aa8ff', 0.5], snow: ['#ffffff', '#dff2ff', 0.5], embers: ['#ffb060', '#ff5a00', 2.4], fireflies: ['#f0ffb0', '#c8ff3a', 2.2], dust: ['#c8b8ff', '#8a6aff', 1.2], motes: ['#ffd0f8', '#ff3df0', 2.0] }[kind] || ['#ffffff', '#ffffff', 0];
     this.partMat.color.set(look[0]); this.partMat.emissive.set(look[1]); this.partMat.emissiveIntensity = look[2];
   }
 
@@ -376,20 +382,31 @@ export class Environment {
       for (let i = 0; i < this.partData.length; i++) {
         const d = this.partData[i];
         if (kind === 'snow') { d.y -= dt * (1.2 + d.s); d.x += Math.sin(t * 0.7 + d.ph) * dt * 0.8; }
+        else if (kind === 'rain') { d.y -= dt * (16 + d.s * 8); d.x += dt * 1.5; }
+        else if (kind === 'bubbles') { d.y += dt * (0.8 + d.s * 1.2); d.x += Math.sin(t * 1.6 + d.ph) * dt * 0.5; }
         else if (kind === 'embers') { d.y += dt * (1.5 + d.s * 2); d.x += Math.sin(t * 1.3 + d.ph) * dt * 0.6; }
         else if (kind === 'fireflies') { d.x += Math.sin(t * 0.9 + d.ph) * dt * 0.9; d.z += Math.cos(t * 0.7 + d.ph * 2) * dt * 0.9; d.y += Math.sin(t * 1.7 + d.ph) * dt * 0.4; }
         else { d.y += dt * 0.25 * (d.s - 0.4); d.x += Math.sin(t * 0.3 + d.ph) * dt * 0.3; }
         if (d.y < -4) d.y += 34; if (d.y > 30) d.y -= 34;
         if (d.x < -40) d.x += 80; if (d.x > 40) d.x -= 80; if (d.z < -40) d.z += 80; if (d.z > 40) d.z -= 80;
         const tw = kind === 'fireflies' || kind === 'motes' ? 0.5 + 0.5 * Math.sin(t * 3 + d.ph * 5) : 1;
-        const sc = (kind === 'snow' ? 0.06 + d.s * 0.07 : kind === 'embers' ? 0.05 + d.s * 0.05 : 0.05 + d.s * 0.06) * tw;
+        const sc = (kind === 'snow' ? 0.06 + d.s * 0.07 : kind === 'embers' ? 0.05 + d.s * 0.05 : kind === 'bubbles' ? 0.06 + d.s * 0.1 : kind === 'rain' ? 0.035 : 0.05 + d.s * 0.06) * tw;
         p.set(fx + d.x, fy - 4 + d.y, fz + d.z);
-        s.setScalar(sc);
+        if (kind === 'rain') s.set(sc, sc * 14, sc); else s.setScalar(sc);
         q.setFromAxisAngle(_up, t + d.ph);
         m.compose(p, q, s);
         this.parts.setMatrixAt(i, m);
       }
       this.parts.instanceMatrix.needsUpdate = true;
+    }
+
+    // storm themes: occasional double lightning flash
+    if (this.theme && this.theme.lightning) {
+      this._ltT = (this._ltT ?? 3) - dt;
+      if (this._ltT <= 0) { this._ltT = 5 + Math.random() * 7; this._flash = 0.36; }
+      let k = 0;
+      if (this._flash > 0) { this._flash -= dt; k = this._flash > 0.24 || (this._flash < 0.13 && this._flash > 0.03) ? 1 : 0; }
+      this.hemi.intensity = this.theme.hemiI + k * 1.7;
     }
 
     // blimp orbit
@@ -542,6 +559,43 @@ export function buildDecor(kind) {
           b.sphere(ts * 0.12, 'bulb', [px, y + ts * 2.7, pz], 1, 8);
         }
       }
+    }
+  } else if (kind === 'reef') {
+    const rg = rockGeo(7);
+    const corals = ['coral', 'pink', 'orange', 'purple', 'yellow'];
+    for (let i = 0; i < 16; i++) {
+      const [x, z] = ringPos(R, i, 16); const y = -6 + R() * 22; const s = 7 + R() * 9;
+      b.add(rg, 'rock', [x, y - s * 0.75, z], [0, R() * 6, 0], [s, s * 1.5, s], { uvScale: 0.08 });
+      b.cyl(s * 1.02, s * 0.96, s * 0.25, 'sand', [x, y, z], null, 18, { uvScale: 0.12 });
+      for (let k = 0; k < 5; k++) {
+        const a = R() * 6.28, rr = R() * s * 0.7, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, py = y + s * 0.12, ss = s * 0.12 * (0.7 + R() * 0.6);
+        const cm = corals[(i + k) % corals.length];
+        if (k % 3 === 0) { // branching coral
+          b.cyl(ss * 0.18, ss * 0.24, ss * 1.6, cm, [px, py + ss * 0.8, pz], null, 8);
+          for (let q = 0; q < 3; q++) { const qa = q * 2.1 + R(); b.cyl(ss * 0.12, ss * 0.16, ss * 1.1, cm, [px + Math.cos(qa) * ss * 0.4, py + ss * 1.5, pz + Math.sin(qa) * ss * 0.4], [Math.sin(qa) * 0.5, 0, -Math.cos(qa) * 0.5], 8); b.sphere(ss * 0.16, cm, [px + Math.cos(qa) * ss * 0.7, py + ss * 2.0, pz + Math.sin(qa) * ss * 0.7], 1, 8); }
+        } else if (k % 3 === 1) { // brain coral
+          b.sphere(ss * 0.9, cm, [px, py + ss * 0.3, pz], [1, 0.7, 1], 12);
+        } else { // kelp
+          for (let q = 0; q < 4; q++) b.sphere(ss * 0.35, q % 2 ? 'leaf' : 'leafDark', [px + Math.sin(q) * ss * 0.2, py + ss * (0.5 + q * 0.8), pz], [0.5, 1.4, 0.25], 8);
+        }
+      }
+      if (i % 4 === 0) { // rock arch
+        b.torus(s * 0.55, s * 0.13, 'rock', [x, y + s * 0.1, z], [0, R() * 3, 0], 20, 8, Math.PI, { uvScale: 0.1 });
+      }
+    }
+  } else if (kind === 'storm') {
+    const rg = rockGeo(9);
+    for (let i = 0; i < 16; i++) {
+      const [x, z] = ringPos(R, i, 16); const y = -8 + R() * 26; const s = 6 + R() * 9;
+      b.add(rg, 'rock', [x, y - s * 0.75, z], [0, R() * 6, 0], [s, s * 1.5, s], { uvScale: 0.08 });
+      b.cyl(s * 1.02, s * 0.96, s * 0.25, 'grass', [x, y, z], null, 18, { uvScale: 0.12 });
+      // tall rock spire with a glowing lightning rod
+      const sh = s * (1.2 + R() * 1.2);
+      b.cyl(s * 0.12, s * 0.42, sh, 'rock', [x, y + sh / 2, z], null, 9, { uvScale: 0.1 });
+      b.cyl(s * 0.03, s * 0.03, s * 0.6, 'steel', [x, y + sh + s * 0.3, z], null, 6);
+      b.sphere(s * 0.08, 'neonYellow', [x, y + sh + s * 0.62, z], 1, 8);
+      // storm clouds overhead
+      for (let k = 0; k < 3; k++) b.sphere(s * (0.5 + R() * 0.3), 'cloudDark', [x + (k - 1) * s * 0.5, y + sh + s * (0.9 + R() * 0.4), z + (R() - 0.5) * s * 0.4], [1.4, 0.6, 1], 10);
     }
   }
   return b.build('decor_' + kind, { castShadow: false });

@@ -16,13 +16,15 @@ Race, bounce and wobble through wild obstacle courses against a crowd of jelly r
 
 Wobble Royale is a chaotic party royale starring the Wobblers: squishy, jiggly jelly-bean heroes. Every show starts with up to 40 players and only one is left at the end. Sprint, jump, dive and grab your way through four rounds of colorful mayhem. Each round knocks out more players until a frantic final decides who wins the crown.
 
-Dodge spinning hammers, dive through laser floors and hop across bouncy cups in zero gravity. Outrun meteor showers on a lava course, ride a carnival carousel and climb towers while the goo rises underneath you. There are 20 hand-built rounds in 12 themed worlds, from candy islands and neon nightclubs to icy peaks, jungles and outer space. No two shows play out the same.
+Dodge spinning hammers, dive through laser floors and hop across bouncy cups in zero gravity. Outrun meteor showers on a lava course, ride a carnival carousel and climb towers while the goo rises underneath you. There are 30 hand-built rounds in 18 themed worlds, from candy islands and neon nightclubs to icy peaks, jungles, outer space, a toy factory, a pinball arcade, a coral reef, a thunderstorm and a bakery. Maps rotate so you almost never play the same one twice in a row.
 
 Win crowns, earn coins and XP, level up and unlock more than 70 skins: fruits, animals, wizards, robots, legendary costumes and more. Keep playing to open a gift every few minutes, with a legendary skin at 10 minutes. Knocked out? Grab a second chance and jump straight back in. Come back every day to claim daily rewards, complete challenges and spin the lucky wheel. Your progress is saved automatically.
 
 **Features**
 - Jump straight into the action: the first round starts as soon as the game loads.
-- 20 rounds in 12 themed worlds: 11 races, 5 survival and team-style mid rounds, and 4 epic crown finals.
+- 30 rounds in 18 themed worlds: 17 races, 7 survival and points mid rounds, and 6 epic crown finals.
+- Dozens of obstacle types: flippers, trapdoors, crushers, battering rams, revolving doors, jump ropes, treadmills, colour tiles and more.
+- Smart map rotation: you almost never get the same map twice in a row.
 - Up to 40 Wobblers per show, each with fun, bouncy jelly physics.
 - 76 collectible skins across Common, Rare, Epic and Legendary.
 - Playtime gifts every few minutes, with a legendary skin at 10 minutes.

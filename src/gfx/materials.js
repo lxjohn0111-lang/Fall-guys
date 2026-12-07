@@ -112,6 +112,27 @@ export function M(key) {
       case 'coconut': m = new THREE.MeshStandardMaterial({ color: '#6b4426', map: T.woodTexture(), roughness: 0.9 }); break;
       case 'snowball': m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: T.snowTexture(), normalMap: T.snowNormal(), roughness: 0.85, emissive: '#d8ecff', emissiveIntensity: 0.15 }); break;
       case 'bouncePad': m = PhysMat({ color: '#7dffcf', emissive: '#1fd08a', emissiveIntensity: 0.6, roughness: 0.25, clearcoat: 1 }); break;
+      // ---- factory / arcade / ocean / storm / bakery surfaces ----
+      case 'tileSea': m = plastic('#ffffff', { map: T.tileTexture('#c4f6ff', '#aeeefa', '#5cc8e0'), normalMap: T.tileNormal(), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.42, clearcoat: 0.35 }); break;
+      case 'tileCoral': m = plastic('#ffffff', { map: T.tileTexture('#ffd0c4', '#ffbcae', '#f08a78'), normalMap: T.tileNormal(), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.42, clearcoat: 0.35 }); break;
+      case 'tileChoco': m = plastic('#ffffff', { map: T.tileTexture('#c98a5a', '#b97a4c', '#7a4426'), normalMap: T.tileNormal(), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.42, clearcoat: 0.35 }); break;
+      case 'tileCream': m = plastic('#ffffff', { map: T.tileTexture('#fff4dc', '#ffeccc', '#e8cfa0'), normalMap: T.tileNormal(), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.42, clearcoat: 0.35 }); break;
+      case 'tileGrey': m = plastic('#ffffff', { map: T.tileTexture('#e6eaf2', '#d8dde8', '#a2abc2'), normalMap: T.tileNormal(), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.42, clearcoat: 0.35 }); break;
+      case 'tileLime': m = plastic('#ffffff', { map: T.tileTexture('#e2ffbc', '#d2f8a4', '#94d45c'), normalMap: T.tileNormal(), normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.42, clearcoat: 0.35 }); break;
+      case 'stripeTW': m = plastic('#ffffff', { map: T.stripeTexture('#21c7b4', '#ffffff', 4) }); break;
+      case 'stripeCC': m = plastic('#ffffff', { map: T.stripeTexture('#8a5030', '#fff1d6', 4) }); break;
+      case 'stripeGY': m = plastic('#ffffff', { map: T.stripeTexture('#4a5270', '#ffd23f', 4) }); break;
+      case 'stripeVTeal': m = plastic('#ffffff', { map: T.stripeTexture('#21c7b4', '#ffffff', 6, false) }); break;
+      case 'dotsTeal': m = plastic('#ffffff', { map: T.dotsTexture('#21c7b4', '#ffffff', 4) }); break;
+      case 'coral': m = plastic('#ff7a6a', { roughness: 0.4, clearcoat: 0.5 }); break;
+      case 'choco': m = plastic('#7a4426', { roughness: 0.3, clearcoat: 0.8 }); break;
+      case 'cloudDark': m = new THREE.MeshStandardMaterial({ color: '#7a7a9a', roughness: 1, emissive: '#3a3a5a', emissiveIntensity: 0.3 }); break;
+      case 'bubble': m = PhysMat({ color: '#cdf6ff', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.42, clearcoat: 1, depthWrite: false, emissive: '#5fd8ff', emissiveIntensity: 0.15 }); break;
+      case 'belt': {
+        const tex = T.arrowTexture('#2b2d4a', '#ffd23f').clone(); tex.needsUpdate = true;
+        m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: tex, roughness: 0.6 });
+        break;
+      }
       case 'shadow': m = new THREE.MeshBasicMaterial({ color: '#2a1a4a', transparent: true, opacity: 0.35, depthWrite: false, map: T.softCircleTexture() }); break;
       default:
         console.warn('unknown material', key);

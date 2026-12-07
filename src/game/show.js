@@ -21,6 +21,14 @@ function botName() {
   return `${a}${b}`;
 }
 
+// Pick among the maps that were played longest ago (never-played first); a little randomness keeps the order fresh.
+export function freshPick(ids, played = {}) {
+  if (!ids.length) return null;
+  const ranked = ids.map((id) => ({ id, seq: played[id] ?? -1, r: Math.random() })).sort((a, b) => (a.seq - b.seq) || (a.r - b.r));
+  const k = Math.max(1, Math.ceil(ranked.length * 0.3));
+  return ranked[Math.floor(Math.random() * k)].id;
+}
+
 const SUBSTEP = 1 / 120;
 const _v = new THREE.Vector3();
 
@@ -93,19 +101,17 @@ export class Show {
       }
     }
     this.player.setSkin(save.skin);
-    // plan rounds
-    const races = shuffle(ROUND_POOLS.race.slice());
-    const mids = shuffle(ROUND_POOLS.mid.slice());
-    const finals = shuffle(ROUND_POOLS.final.slice());
-    let r1 = races[0];
-    if (this.firstShow && save.firstPlay) r1 = 'jellyjog';
+    // plan rounds from the least recently played maps, so the same map almost never comes up twice in a row
+    const used = new Set();
+    const take = (pool) => { const id = freshPick(pool.filter((x) => !used.has(x)), save.played); used.add(id); return id; };
     const dbg = import.meta.env.DEV ? new URLSearchParams(location.search).get('level') : null;
-    if (dbg && LEVELS[dbg]) r1 = dbg;
-    const r2Pool = races.filter((x) => x !== r1).concat(['starscramble', 'spotlight']);
-    const r2 = pick(r2Pool);
-    const r3 = mids.find((x) => x !== r2) || mids[0];
-    // finals rotate so players see all of them
-    this.plan = [r1, r2, r3, finals[0]];
+    let r1;
+    if (dbg && LEVELS[dbg]) { r1 = dbg; used.add(r1); }
+    else if (this.firstShow && save.firstPlay) { r1 = 'jellyjog'; used.add(r1); }
+    else r1 = take(ROUND_POOLS.race);
+    const r2 = Math.random() < 0.18 ? take(ROUND_POOLS.points) : take(ROUND_POOLS.race);
+    const r3 = take(ROUND_POOLS.mid);
+    this.plan = [r1, r2, r3, take(ROUND_POOLS.final)];
     this.firstShow = false;
     G.save.track('shows', 1);
     G.save.data.stats.shows++;
@@ -140,6 +146,7 @@ export class Show {
   // Build the level (heavy, done behind an overlay) and park every participant.
   prepareRound(id) {
     const def = LEVELS[id];
+    G.save.markPlayed(id);
     if (this.level) { this.level.dispose(); this.level = null; }
     const L = new Level(def);
     this.level = L;
